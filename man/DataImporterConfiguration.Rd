@@ -75,17 +75,18 @@ reading the error type from a column.}
 
     \item{\code{groupingColumns}}{Column names by which the data will be grouped.
 The values of a grouping column are stored in the meta data of the
-imported data sets under the column name. The columns that are mapped
-to a meta data entry (see \code{metaDataColumns}) are listed as well. They
-group the data sets in the same way, but their values are stored under
-the name of the meta data entry. For example, \code{DataSet$subjectCount} is
-read only from the meta data entry \verb{Subject count}, so a column \code{N}
-must be mapped with \code{addMetaDataColumn("N", "Subject count")}.}
+imported data sets under the column name. Columns that are mapped to a
+meta data entry (see \code{metaDataColumns}) also group the data sets, but
+are not listed here. Their values are stored under the name of the meta
+data entry. For example, \code{DataSet$subjectCount} is read only from the
+meta data entry \verb{Subject count}, so a column \code{N} must be mapped with
+\code{addMetaDataColumn("N", "Subject count")}.}
 
     \item{\code{metaDataColumns}}{Columns that are mapped to a meta data entry of
 observed data, as a named character vector. The names are the meta data
 entries and the values are the column names, e.g.
-\code{c("Subject count" = "N")}. Read-only; use \code{addMetaDataColumn()} and
+\code{c("Subject count" = "N")}. These columns are not listed in
+\code{groupingColumns}. Read-only; use \code{addMetaDataColumn()} and
 \code{removeMetaDataColumn()} to change the mapping.}
 
     \item{\code{sheets}}{Names of the sheets (list of strings) of the excel workbook for which the
@@ -194,8 +195,9 @@ is already a grouping column or is mapped to a meta data entry.
 \if{html}{\out{<a id="method-DataImporterConfiguration-removeGroupingColumn"></a>}}
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-removeGroupingColumn}{}}}
 \subsection{\code{DataImporterConfiguration$removeGroupingColumn()}}{
-  Remove a column for grouping the data sets. If the column is mapped to a
-meta data entry, this mapping is removed as well.
+  Remove a column for grouping the data sets. Nothing happens if the
+column is not in \code{groupingColumns}. To remove a column that is mapped to
+a meta data entry, use \code{removeMetaDataColumn()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$removeGroupingColumn(column)}

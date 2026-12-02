@@ -217,7 +217,9 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' for example from a configuration that was created with an earlier version
 #' of ospsuite, and the file has no column with this name, the import fails.
 #' Remove this grouping column with
-#' `importerConfiguration$removeGroupingColumn("Subject count")`.
+#' `importerConfiguration$removeGroupingColumn("Subject count")`. The same
+#' holds for a column that is mapped to a meta data entry; remove the mapping
+#' with `importerConfiguration$removeMetaDataColumn()`.
 #'
 #' A grouping column `OutputPath` fills `DataSet$outputPath`, the path of the
 #' simulation output that each data set belongs to.
@@ -546,9 +548,10 @@ dataSetsFromDataFrame <- function(data) {
 .subjectCountMetaDataName <- "Subject count"
 
 # Names of the standard meta data entries of observed data in OSPSuite.Core
-# (`DefaultMetaDataCategoriesForObservedData()`), in the same order. .NET
-# checks the name only when a column is mapped, so `removeMetaDataColumn()`
-# checks it here. A test compares this list with the one of .NET.
+# (`DefaultMetaDataCategoriesForObservedData()`), in the same order.
+# `addMetaDataColumn()` and `removeMetaDataColumn()` check the name against this
+# list, because .NET ignores an unknown name when a mapping is removed. A test
+# compares this list with the one of .NET.
 .observedDataMetaDataNames <- c(
   "Species",
   "Organ",

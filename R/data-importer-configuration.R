@@ -270,15 +270,20 @@ DataImporterConfiguration <- R6::R6Class(
 
     #' @field groupingColumns Column names by which the data will be grouped.
     #' The values of a grouping column are stored in the meta data of the
-    #' imported data sets under the column name. The columns that are mapped
-    #' to a meta data entry (see `metaDataColumns`) are listed as well. They
-    #' group the data sets in the same way, but their values are stored under
-    #' the name of the meta data entry. For example, `DataSet$subjectCount` is
-    #' read only from the meta data entry `Subject count`, so a column `N`
-    #' must be mapped with `addMetaDataColumn("N", "Subject count")`.
+    #' imported data sets under the column name. Columns that are mapped to a
+    #' meta data entry (see `metaDataColumns`) also group the data sets, but
+    #' are not listed here. Their values are stored under the name of the meta
+    #' data entry. For example, `DataSet$subjectCount` is read only from the
+    #' meta data entry `Subject count`, so a column `N` must be mapped with
+    #' `addMetaDataColumn("N", "Subject count")`.
     groupingColumns = function(value) {
       if (missing(value)) {
-        return(private$.dataImporterTask$call("GetAllGroupingColumns", self))
+        # .NET also returns the columns that are mapped to a meta data entry
+        allColumns <- private$.dataImporterTask$call(
+          "GetAllGroupingColumns",
+          self
+        )
+        return(setdiff(allColumns, self$metaDataColumns))
       }
       private$.throwPropertyIsReadonly("groupingColumns")
     },
@@ -286,7 +291,8 @@ DataImporterConfiguration <- R6::R6Class(
     #' @field metaDataColumns Columns that are mapped to a meta data entry of
     #' observed data, as a named character vector. The names are the meta data
     #' entries and the values are the column names, e.g.
-    #' `c("Subject count" = "N")`. Read-only; use `addMetaDataColumn()` and
+    #' `c("Subject count" = "N")`. These columns are not listed in
+    #' `groupingColumns`. Read-only; use `addMetaDataColumn()` and
     #' `removeMetaDataColumn()` to change the mapping.
     metaDataColumns = function(value) {
       if (missing(value)) {
@@ -391,12 +397,18 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Remove a column for grouping the data sets. If the column is mapped to a
-    #' meta data entry, this mapping is removed as well.
+    #' Remove a column for grouping the data sets. Nothing happens if the
+    #' column is not in `groupingColumns`. To remove a column that is mapped to
+    #' a meta data entry, use `removeMetaDataColumn()`.
     #' @param column Name of the column
     removeGroupingColumn = function(column) {
       validateIsString(column)
-      private$.dataImporterTask$call("RemoveGroupingColumn", self, column)
+      validateIsOfLength(column, 1)
+      # .NET removes the first setting that uses this column, also a mapping
+      # to a meta data entry or the time or measurement column
+      if (column %in% self$groupingColumns) {
+        private$.dataImporterTask$call("RemoveGroupingColumn", self, column)
+      }
       invisible(self)
     },
 
@@ -421,29 +433,12 @@ DataImporterConfiguration <- R6::R6Class(
       validateIsString(column)
       validateIsOfLength(column, 1)
       ospsuite.utils::validateHasOnlyNonEmptyStrings(column)
-      validateIsString(metaDataName)
-      validateIsOfLength(metaDataName, 1)
-      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
-      tryCatch(
-        private$.dataImporterTask$call(
-          "AddMetaDataColumn",
-          self,
-          column,
-          metaDataName
-        ),
-        error = function(e) {
-          # .NET throws an `OSPSuiteException` only for an unknown meta data
-          # entry. Show only its message, without the exception type and the
-          # stack trace.
-          if (!grepl("OSPSuiteException", conditionMessage(e), fixed = TRUE)) {
-            stop(e)
-          }
-          message <- stringr::str_extract(
-            conditionMessage(e),
-            "(?<=Message: )[^\\r\\n]*"
-          )
-          stop(message, call. = FALSE)
-        }
+      private$.validateMetaDataName(metaDataName)
+      private$.dataImporterTask$call(
+        "AddMetaDataColumn",
+        self,
+        column,
+        metaDataName
       )
       invisible(self)
     },
@@ -456,20 +451,7 @@ DataImporterConfiguration <- R6::R6Class(
     #' The same values as in `addMetaDataColumn()` are accepted. Other values
     #' give an error.
     removeMetaDataColumn = function(metaDataName) {
-      validateIsString(metaDataName)
-      validateIsOfLength(metaDataName, 1)
-      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
-      # .NET ignores an unknown meta data entry, so a misspelled entry would
-      # remove nothing without notice
-      if (!metaDataName %in% .observedDataMetaDataNames) {
-        stop(
-          messages$errorUnknownMetaDataName(
-            metaDataName,
-            .observedDataMetaDataNames
-          ),
-          call. = FALSE
-        )
-      }
+      private$.validateMetaDataName(metaDataName)
       private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
       invisible(self)
     },
@@ -510,6 +492,23 @@ DataImporterConfiguration <- R6::R6Class(
   ),
   private = list(
     .dataImporterTask = NULL,
+    # Checks the meta data entry in R for `addMetaDataColumn()` and
+    # `removeMetaDataColumn()`, so both give the same message. .NET checks it
+    # only when a column is mapped and ignores an unknown entry when removing.
+    .validateMetaDataName = function(metaDataName) {
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
+      if (!metaDataName %in% .observedDataMetaDataNames) {
+        stop(
+          messages$errorUnknownMetaDataName(
+            metaDataName,
+            .observedDataMetaDataNames
+          ),
+          call. = FALSE
+        )
+      }
+    },
     .timeColumn = function() {
       return(private$.dataImporterTask$call("GetTime", self))
     },

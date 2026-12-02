@@ -88,7 +88,8 @@
       importerConfiguration$addMetaDataColumn("N", "subject count")
     Condition
       Error:
-      ! 'subject count' is not a meta data category of observed data. Accepted values are: Species, Organ, Compartment, Molecule, Molecular Weight, Study Id, Subject Id, Gender, Dose, Route, Subject count.
+      ! "subject count" is not a meta data entry of observed data.
+      Accepted values are: "Species", "Organ", "Compartment", "Molecule", "Molecular Weight", "Study Id", "Subject Id", "Gender", "Dose", "Route", and "Subject count".
 
 ---
 
@@ -156,7 +157,7 @@
         * Error type: NULL
         * Error type column: NULL
         * Error unit: NULL
-        * Grouping columns: Id, N, Tissue
+        * Grouping columns: Id
         * Meta data columns: Subject count = N, Organ = Tissue
         * Sheets: <empty vector>
         * Naming pattern: {Source}.{Sheet}

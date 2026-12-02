@@ -57,7 +57,9 @@ automatically. If the configuration has a grouping column \verb{Subject count},
 for example from a configuration that was created with an earlier version
 of ospsuite, and the file has no column with this name, the import fails.
 Remove this grouping column with
-\code{importerConfiguration$removeGroupingColumn("Subject count")}.
+\code{importerConfiguration$removeGroupingColumn("Subject count")}. The same
+holds for a column that is mapped to a meta data entry; remove the mapping
+with \code{importerConfiguration$removeMetaDataColumn()}.
 
 A grouping column \code{OutputPath} fills \code{DataSet$outputPath}, the path of the
 simulation output that each data set belongs to.

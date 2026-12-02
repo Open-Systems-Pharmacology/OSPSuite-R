@@ -3,6 +3,7 @@
 ## Breaking changes
 
 - In `dataSetsFromDataFrame()`, a column `outputPath` now fills `DataSet$outputPath`, which is stored as the meta data entry `OutputPath`. Previously, it was added as a meta data entry `outputPath`, so `ds$metaData$outputPath` now returns `NULL`; use `ds$outputPath` instead. Blank values in this column are ignored, and numbers are converted to text (#1821).
+- `DataImporterConfiguration$groupingColumns` no longer lists the columns that are mapped to a meta data entry, for example the columns for `Organ`, `Molecule` or `Study Id` in an importer configuration saved in PK-Sim. These columns still group the data sets and are listed in the new field `metaDataColumns`. `removeGroupingColumn()` no longer removes such a mapping; use `removeMetaDataColumn()` instead (#2088).
 
 ## New features
 
@@ -16,6 +17,7 @@
 
 ## Minor improvements and bug fixes
 
+- `DataImporterConfiguration$removeGroupingColumn()` no longer removes the time or measurement column when it is called with the name of this column. Previously, for example, reading `timeColumn` then failed with `attempt to apply non-function`. Now only grouping columns are removed (#2088).
 - `loadDataSetsFromExcel()` no longer fails with `System.NullReferenceException` for an importer configuration created with `DataImporterConfiguration$new()` whose naming pattern was never read or set. A new configuration now has the naming pattern `{Source}.{Sheet}` from the start (#2063).
 - `DataSet` no longer offers the methods `get()`, `set()`, `call()`, `getStaticMethods()`, `getProperties()` and the other methods of `rSharp::NetObject`. These methods always failed with `System.NullReferenceException`, because a `DataSet` is not itself a .NET object. Use them on the underlying object instead, e.g. `dataSet$dataRepository$getProperties()` (#2076).
 - Setting `errorUnit` of a `DataImporterConfiguration` created by `createImporterConfigurationForFile()` no longer fails with `attempt to apply non-function` when the error column has no dimension, for example when the error type was detected as geometric. The error column then gets the dimension of the measurement column (#2066).
