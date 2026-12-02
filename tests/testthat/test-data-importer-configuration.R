@@ -522,7 +522,6 @@ test_that("removing a meta data entry that is not mapped does nothing", {
   importerConfiguration <- DataImporterConfiguration$new()
   importerConfiguration$addMetaDataColumn("N", "Subject count")
   expect_no_error(importerConfiguration$removeMetaDataColumn("Organ"))
-  expect_no_error(importerConfiguration$removeMetaDataColumn("Foo"))
   expect_identical(
     importerConfiguration$metaDataColumns,
     c("Subject count" = "N")
@@ -594,6 +593,30 @@ test_that("it throws an error for an unknown meta data entry", {
     importerConfiguration$addMetaDataColumn("N", "subject count")
   )
   expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
+
+  importerConfiguration$addMetaDataColumn("N", "Subject count")
+  expect_snapshot(
+    error = TRUE,
+    importerConfiguration$removeMetaDataColumn("subject count")
+  )
+  expect_identical(
+    importerConfiguration$metaDataColumns,
+    c("Subject count" = "N")
+  )
+})
+
+test_that("the meta data entries accepted for removing are the ones of .NET", {
+  # .NET lists its meta data entries in the error for an unknown entry
+  netMessage <- tryCatch(
+    DataImporterConfiguration$new()$addMetaDataColumn("N", "Foo"),
+    error = conditionMessage
+  )
+  netNames <- strsplit(
+    stringr::str_extract(netMessage, "(?<=Accepted values are: ).*(?=\\.$)"),
+    ", ",
+    fixed = TRUE
+  )[[1]]
+  expect_identical(.observedDataMetaDataNames, netNames)
 })
 
 test_that("other errors of adding a meta data column are passed on unchanged", {

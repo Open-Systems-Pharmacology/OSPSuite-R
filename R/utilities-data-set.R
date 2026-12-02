@@ -545,6 +545,24 @@ dataSetsFromDataFrame <- function(data) {
 # (`Constants.ObservedData.SUBJECT_COUNT`), shown in PK-Sim and MoBi.
 .subjectCountMetaDataName <- "Subject count"
 
+# Names of the standard meta data entries of observed data in OSPSuite.Core
+# (`DefaultMetaDataCategoriesForObservedData()`), in the same order. .NET
+# checks the name only when a column is mapped, so `removeMetaDataColumn()`
+# checks it here. A test compares this list with the one of .NET.
+.observedDataMetaDataNames <- c(
+  "Species",
+  "Organ",
+  "Compartment",
+  "Molecule",
+  "Molecular Weight",
+  "Study Id",
+  "Subject Id",
+  "Gender",
+  "Dose",
+  "Route",
+  .subjectCountMetaDataName
+)
+
 # Name of the meta data entry that stores `DataSet$outputPath`. PK-Sim and
 # MoBi use this entry to map observed data to a simulation output.
 .outputPathMetaDataName <- "OutputPath"

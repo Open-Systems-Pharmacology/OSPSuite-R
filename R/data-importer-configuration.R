@@ -269,8 +269,13 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @field groupingColumns Column names by which the data will be grouped.
-    #' This includes the columns that are mapped to a meta data entry (see
-    #' `metaDataColumns`).
+    #' The values of a grouping column are stored in the meta data of the
+    #' imported data sets under the column name. The columns that are mapped
+    #' to a meta data entry (see `metaDataColumns`) are listed as well. They
+    #' group the data sets in the same way, but their values are stored under
+    #' the name of the meta data entry. For example, `DataSet$subjectCount` is
+    #' read only from the meta data entry `Subject count`, so a column `N`
+    #' must be mapped with `addMetaDataColumn("N", "Subject count")`.
     groupingColumns = function(value) {
       if (missing(value)) {
         return(private$.dataImporterTask$call("GetAllGroupingColumns", self))
@@ -447,11 +452,24 @@ DataImporterConfiguration <- R6::R6Class(
     #' Remove the column that is mapped to a meta data entry. The column is no
     #' longer used for grouping the data sets. Nothing happens if no column is
     #' mapped to this meta data entry.
-    #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`
+    #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`.
+    #' The same values as in `addMetaDataColumn()` are accepted. Other values
+    #' give an error.
     removeMetaDataColumn = function(metaDataName) {
       validateIsString(metaDataName)
       validateIsOfLength(metaDataName, 1)
       ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
+      # .NET ignores an unknown meta data entry, so a misspelled entry would
+      # remove nothing without notice
+      if (!metaDataName %in% .observedDataMetaDataNames) {
+        stop(
+          messages$errorUnknownMetaDataName(
+            metaDataName,
+            .observedDataMetaDataNames
+          ),
+          call. = FALSE
+        )
+      }
       private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
       invisible(self)
     },

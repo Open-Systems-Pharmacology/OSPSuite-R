@@ -90,6 +90,15 @@
       Error:
       ! 'subject count' is not a meta data category of observed data. Accepted values are: Species, Organ, Compartment, Molecule, Molecular Weight, Study Id, Subject Id, Gender, Dose, Route, Subject count.
 
+---
+
+    Code
+      importerConfiguration$removeMetaDataColumn("subject count")
+    Condition
+      Error:
+      ! "subject count" is not a meta data entry of observed data.
+      Accepted values are: "Species", "Organ", "Compartment", "Molecule", "Molecular Weight", "Study Id", "Subject Id", "Gender", "Dose", "Route", and "Subject count".
+
 # it throws an error for an invalid column or meta data entry
 
     Code
