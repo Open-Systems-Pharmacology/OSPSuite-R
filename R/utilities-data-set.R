@@ -77,7 +77,7 @@ dataSetToDataFrame <- function(dataSets) {
     lapply(dataSets, \(x) names(x$metaData)),
     use.names = F
   ))
-  for (name in setdiff(metaDataNames, .subjectCountMetaDataName)) {
+  for (name in setdiff(metaDataNames, ObservedDataMetaData$SubjectCount)) {
     obsData[[name]] <- .makeDataFrameColumn(
       dataSets,
       "metaData",
@@ -203,10 +203,10 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' @details Load observed data from an excel file using an importer configuration
 #'
 #' The values of all grouping columns of the configuration are added to the
-#' meta data of the loaded data sets.
+#' meta data of the loaded data sets. The values of a column that is mapped to
+#' a meta data entry (see `DataImporterConfiguration$metaDataColumns`) are
+#' stored under the name of this entry.
 #'
-#' To read the number of subjects of aggregated data, the excel sheet must have a column
-#' `Subject count`.
 #'
 #' A grouping column `OutputPath` fills `DataSet$outputPath`, the path of the
 #' simulation output that each data set belongs to.
@@ -529,11 +529,6 @@ dataSetsFromDataFrame <- function(data) {
   return(dataSets)
 }
 
-# Name of the meta data entry that stores `DataSet$subjectCount`. This is the
-# standard meta data entry of observed data in OSPSuite.Core
-# (`Constants.ObservedData.SUBJECT_COUNT`), shown in PK-Sim and MoBi.
-.subjectCountMetaDataName <- "Subject count"
-
 # Name of the meta data entry that stores `DataSet$outputPath`. PK-Sim and
 # MoBi use this entry to map observed data to a simulation output.
 .outputPathMetaDataName <- "OutputPath"
@@ -653,7 +648,7 @@ dataSetsFromDataFrame <- function(data) {
       warning(
         messages$warningInvalidSubjectCount(
           dataSetName,
-          dataRepository$metaData[[.subjectCountMetaDataName]]
+          dataRepository$metaData[[ObservedDataMetaData$SubjectCount]]
         ),
         call. = FALSE
       )

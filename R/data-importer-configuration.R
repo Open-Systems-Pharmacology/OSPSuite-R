@@ -268,12 +268,49 @@ DataImporterConfiguration <- R6::R6Class(
       mappedColumn$set("ErrorStdDevColumn", value)
     },
 
-    #' @field groupingColumns Column names by which the data will be grouped
+    #' @field groupingColumns Column names by which the data will be grouped.
+    #' The values of a grouping column are stored in the meta data of the
+    #' imported data sets under the column name. Columns that are mapped to a
+    #' meta data entry (see `metaDataColumns`) also group the data sets, but
+    #' are not listed here.
+    #' Read-only; use `addGroupingColumn()` and
+    #' `removeGroupingColumn()` to add or remove groupings.
     groupingColumns = function(value) {
       if (missing(value)) {
-        return(private$.dataImporterTask$call("GetAllGroupingColumns", self))
+        # .NET also returns the columns that are mapped to a meta data entry
+        allColumns <- private$.dataImporterTask$call(
+          "GetAllGroupingColumns",
+          self
+        )
+        return(setdiff(allColumns, self$metaDataColumns))
       }
       private$.throwPropertyIsReadonly("groupingColumns")
+    },
+
+    #' @field metaDataColumns Column names that  are mapped to a meta data entry of
+    #' observed data, as a named character vector. The names are the meta data
+    #' entries and the values are the column names, e.g.
+    #' `c("Subject count" = "N")`. Read-only; use `addMetaDataColumn()` and
+    #' `removeMetaDataColumn()` to change the mapping.
+    metaDataColumns = function(value) {
+      if (missing(value)) {
+        parameters <- private$.dataImporterTask$call(
+          "GetAllMetaDataColumns",
+          self
+        )
+        columns <- vapply(
+          parameters,
+          function(parameter) parameter$get("ColumnName"),
+          character(1)
+        )
+        names(columns) <- vapply(
+          parameters,
+          function(parameter) parameter$get("MetaDataId"),
+          character(1)
+        )
+        return(columns)
+      }
+      private$.throwPropertyIsReadonly("metaDataColumns")
     },
 
     #' @field sheets Names of the sheets (list of strings) of the excel workbook for which the
@@ -348,7 +385,7 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Add a column for grouping the data sets
+    #' Add a column for grouping the data sets.
     #' @param column Name of the column
     addGroupingColumn = function(column) {
       validateIsString(column)
@@ -357,11 +394,56 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Remove a column for grouping the data sets
+    #' Remove a column for grouping the data sets.
     #' @param column Name of the column
     removeGroupingColumn = function(column) {
       validateIsString(column)
-      private$.dataImporterTask$call("RemoveGroupingColumn", self, column)
+      validateIsOfLength(column, 1)
+      # .NET removes the first setting that uses this column, also a mapping
+      # to a meta data entry or the time or measurement column
+      if (column %in% self$groupingColumns) {
+        private$.dataImporterTask$call("RemoveGroupingColumn", self, column)
+      }
+      invisible(self)
+    },
+
+    #' @description
+    #' Map a column of the file to a meta data entry of observed data. The
+    #' values of this column are stored in this meta data entry of the
+    #' imported data sets, and the data sets are grouped by this column. For
+    #' example, `addMetaDataColumn("N", "Subject count")` reads the number of
+    #' subjects of aggregated data (`DataSet$subjectCount`) from the column
+    #' `N`.
+    #' @param column Name of the column
+    #' @param metaDataName Name of the meta data entry, one of the values of
+    #' `ObservedDataMetaData`.
+    addMetaDataColumn = function(column, metaDataName) {
+      validateIsString(column)
+      validateIsOfLength(column, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(column)
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
+      validateEnumValue(metaDataName, ObservedDataMetaData)
+      private$.dataImporterTask$call(
+        "AddMetaDataColumn",
+        self,
+        column,
+        metaDataName
+      )
+      invisible(self)
+    },
+
+    #' @description
+    #' Remove the column that is mapped to a meta data entry.
+    #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`.
+    removeMetaDataColumn = function(metaDataName) {
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
+      # .NET ignores an unknown meta data entry when a mapping is removed
+      validateEnumValue(metaDataName, ObservedDataMetaData)
+      private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
       invisible(self)
     },
 
@@ -369,6 +451,9 @@ DataImporterConfiguration <- R6::R6Class(
     #' Print the object to the console
     #' @param ... Rest arguments.
     print = function(...) {
+      # The names of a vector are not printed, so each mapping is shown as
+      # "<meta data entry> = <column>"
+      metaDataColumns <- self$metaDataColumns
       ospsuite.utils::ospPrintClass(self)
       ospsuite.utils::ospPrintItems(
         list(
@@ -384,6 +469,11 @@ DataImporterConfiguration <- R6::R6Class(
           "Error type column" = self$errorTypeColumn,
           "Error unit" = self$errorUnit,
           "Grouping columns" = self$groupingColumns,
+          "Meta data columns" = paste(
+            names(metaDataColumns),
+            metaDataColumns,
+            sep = " = "
+          ),
           "Sheets" = self$sheets,
           "Naming pattern" = self$namingPattern
         ),
