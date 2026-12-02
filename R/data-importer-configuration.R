@@ -268,12 +268,40 @@ DataImporterConfiguration <- R6::R6Class(
       mappedColumn$set("ErrorStdDevColumn", value)
     },
 
-    #' @field groupingColumns Column names by which the data will be grouped
+    #' @field groupingColumns Column names by which the data will be grouped.
+    #' This includes the columns that are mapped to a meta data entry (see
+    #' `metaDataColumns`).
     groupingColumns = function(value) {
       if (missing(value)) {
         return(private$.dataImporterTask$call("GetAllGroupingColumns", self))
       }
       private$.throwPropertyIsReadonly("groupingColumns")
+    },
+
+    #' @field metaDataColumns Columns that are mapped to a meta data entry of
+    #' observed data, as a named character vector. The names are the meta data
+    #' entries and the values are the column names, e.g.
+    #' `c("Subject count" = "N")`. Read-only; use `addMetaDataColumn()` and
+    #' `removeMetaDataColumn()` to change the mapping.
+    metaDataColumns = function(value) {
+      if (missing(value)) {
+        parameters <- private$.dataImporterTask$call(
+          "GetAllMetaDataColumns",
+          self
+        )
+        columns <- vapply(
+          parameters,
+          function(parameter) parameter$get("ColumnName"),
+          character(1)
+        )
+        names(columns) <- vapply(
+          parameters,
+          function(parameter) parameter$get("MetaDataId"),
+          character(1)
+        )
+        return(columns)
+      }
+      private$.throwPropertyIsReadonly("metaDataColumns")
     },
 
     #' @field sheets Names of the sheets (list of strings) of the excel workbook for which the
@@ -348,7 +376,8 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Add a column for grouping the data sets
+    #' Add a column for grouping the data sets. Nothing happens if the column
+    #' is already a grouping column or is mapped to a meta data entry.
     #' @param column Name of the column
     addGroupingColumn = function(column) {
       validateIsString(column)
@@ -357,7 +386,8 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Remove a column for grouping the data sets
+    #' Remove a column for grouping the data sets. If the column is mapped to a
+    #' meta data entry, this mapping is removed as well.
     #' @param column Name of the column
     removeGroupingColumn = function(column) {
       validateIsString(column)
@@ -366,9 +396,69 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
+    #' Map a column of the file to a meta data entry of observed data. The
+    #' values of this column are stored in this meta data entry of the
+    #' imported data sets, and the data sets are grouped by this column. For
+    #' example, `addMetaDataColumn("N", "Subject count")` reads the number of
+    #' subjects of aggregated data (`DataSet$subjectCount`) from the column
+    #' `N`. A column that was mapped to the same meta data entry before is no
+    #' longer used. If `column` is already a grouping column or is mapped to
+    #' another meta data entry, it is now mapped only to `metaDataName`.
+    #' @param column Name of the column
+    #' @param metaDataName Name of the meta data entry. One of `"Species"`,
+    #' `"Organ"`, `"Compartment"`, `"Molecule"`, `"Molecular Weight"`,
+    #' `"Study Id"`, `"Subject Id"`, `"Gender"`, `"Dose"`, `"Route"` and
+    #' `"Subject count"`. Other values give an error.
+    addMetaDataColumn = function(column, metaDataName) {
+      private$.validateNonEmptyString(column, "column")
+      private$.validateNonEmptyString(metaDataName, "metaDataName")
+      tryCatch(
+        private$.dataImporterTask$call(
+          "AddMetaDataColumn",
+          self,
+          column,
+          metaDataName
+        ),
+        error = function(e) {
+          # Show only the message of the .NET exception for an unknown meta
+          # data entry, without the exception type and the stack trace
+          netMessage <- regmatches(
+            conditionMessage(e),
+            regexpr("(?<=Message: )[^\r\n]*", conditionMessage(e), perl = TRUE)
+          )
+          isUnknownMetaData <- length(netMessage) == 1 &&
+            grepl(
+              "is not a meta data category of observed data",
+              netMessage,
+              fixed = TRUE
+            )
+          if (!isUnknownMetaData) {
+            stop(e)
+          }
+          stop(netMessage, call. = FALSE)
+        }
+      )
+      invisible(self)
+    },
+
+    #' @description
+    #' Remove the column that is mapped to a meta data entry. The column is no
+    #' longer used for grouping the data sets. Nothing happens if no column is
+    #' mapped to this meta data entry.
+    #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`
+    removeMetaDataColumn = function(metaDataName) {
+      private$.validateNonEmptyString(metaDataName, "metaDataName")
+      private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
+      invisible(self)
+    },
+
+    #' @description
     #' Print the object to the console
     #' @param ... Rest arguments.
     print = function(...) {
+      # The names of a vector are not printed, so each mapping is shown as
+      # "<meta data entry> = <column>"
+      metaDataColumns <- self$metaDataColumns
       ospsuite.utils::ospPrintClass(self)
       ospsuite.utils::ospPrintItems(
         list(
@@ -384,6 +474,11 @@ DataImporterConfiguration <- R6::R6Class(
           "Error type column" = self$errorTypeColumn,
           "Error unit" = self$errorUnit,
           "Grouping columns" = self$groupingColumns,
+          "Meta data columns" = paste(
+            names(metaDataColumns),
+            metaDataColumns,
+            sep = " = "
+          ),
           "Sheets" = self$sheets,
           "Naming pattern" = self$namingPattern
         ),
@@ -449,6 +544,18 @@ DataImporterConfiguration <- R6::R6Class(
       unit <- mappedColumn$get("Unit")
       columnName <- unit$get("ColumnName")
       return(!(is.null(columnName) || nchar(columnName) == 0))
+    },
+    # .NET accepts an empty string and writes a mapping without column or meta
+    # data entry, so it is checked here
+    .validateNonEmptyString = function(value, argumentName) {
+      validateIsString(value)
+      validateIsOfLength(value, 1)
+      if (is.na(value) || !nzchar(value)) {
+        stop(
+          messages$errorNotNonEmptyString(argumentName, value),
+          call. = FALSE
+        )
+      }
     }
   )
 )

@@ -836,9 +836,35 @@ test_that("dataSetsFromDataFrame throws an error for an invalid subjectCount", {
 })
 
 # The column `Subject count` of `CompiledDataSet_oneSheet.xlsx` is 12 for study
-# ID01 and 8 for study ID02. It is only read when added as a grouping column.
+# ID01 and 8 for study ID02. It is only read when added as a grouping column or
+# mapped to the meta data entry `Subject count`.
 # `CompiledDataSet_invalidSubjectCount.xlsx` is a copy in which it is 0 for
 # study ID02.
+
+# Copy of the Excel file `fileName` of the test data in which the header
+# `Subject count` is renamed to `N`. The sheet and all other cells are kept.
+# The copy is deleted when the calling test ends.
+copyWithSubjectCountColumnN <- function(fileName, env = parent.frame()) {
+  filePath <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
+  workbook <- openxlsx::loadWorkbook(getTestDataFilePath(fileName))
+  sheet <- openxlsx::sheets(workbook)[[1]]
+  header <- unlist(openxlsx::readWorkbook(
+    workbook,
+    sheet = sheet,
+    rows = 1,
+    colNames = FALSE,
+    skipEmptyCols = FALSE
+  ))
+  openxlsx::writeData(
+    workbook,
+    sheet = sheet,
+    x = "N",
+    startCol = which(header == "Subject count"),
+    startRow = 1
+  )
+  openxlsx::saveWorkbook(workbook, filePath)
+  filePath
+}
 
 test_that("loadDataSetsFromExcel reads subjectCount from a grouping column", {
   importerConfiguration <- loadDataImporterConfiguration(
@@ -882,6 +908,66 @@ test_that("loadDataSetsFromExcel fails for a subject count that is not a positiv
       ),
       importerConfigurationOrPath = importerConfiguration
     )
+  )
+})
+
+test_that("loadDataSetsFromExcel reads subjectCount from a column mapped to the meta data entry Subject count", {
+  importerConfiguration <- loadDataImporterConfiguration(
+    getTestDataFilePath("dataImporterConfiguration_noSheets.xml")
+  )
+  importerConfiguration$addMetaDataColumn("N", "Subject count")
+  # The names of the data sets do not contain the file name
+  importerConfiguration$namingPattern <- "{Study Id}.{Subject Id}"
+
+  dataSets <- loadDataSetsFromExcel(
+    xlsFilePath = copyWithSubjectCountColumnN("CompiledDataSet_oneSheet.xlsx"),
+    importerConfigurationOrPath = importerConfiguration
+  )
+
+  studyIds <- vapply(dataSets, \(x) x$metaData[["Study Id"]], character(1))
+  subjectCounts <- vapply(dataSets, \(x) x$subjectCount, integer(1))
+  expect_identical(length(dataSets), 4L)
+  expect_identical(subjectCounts, ifelse(studyIds == "ID01", 12L, 8L))
+  for (dataSet in dataSets) {
+    expect_true("Subject count" %in% names(dataSet$metaData))
+    expect_false("N" %in% names(dataSet$metaData))
+  }
+
+  # The copy has the same data as the original file
+  importerConfiguration$removeMetaDataColumn("Subject count")
+  importerConfiguration$addGroupingColumn("Subject count")
+  originalDataSets <- loadDataSetsFromExcel(
+    xlsFilePath = getTestDataFilePath("CompiledDataSet_oneSheet.xlsx"),
+    importerConfigurationOrPath = importerConfiguration
+  )
+  sortedMetaData <- function(dataSet) {
+    dataSet$metaData[order(names(dataSet$metaData))]
+  }
+  expect_identical(names(dataSets), names(originalDataSets))
+  for (name in names(dataSets)) {
+    expect_identical(dataSets[[name]]$xValues, originalDataSets[[name]]$xValues)
+    expect_identical(dataSets[[name]]$yValues, originalDataSets[[name]]$yValues)
+    expect_identical(
+      sortedMetaData(dataSets[[name]]),
+      sortedMetaData(originalDataSets[[name]])
+    )
+  }
+})
+
+test_that("loadDataSetsFromExcel fails for an invalid subject count in a column mapped to the meta data entry Subject count", {
+  importerConfiguration <- loadDataImporterConfiguration(
+    getTestDataFilePath("dataImporterConfiguration_noSheets.xml")
+  )
+  importerConfiguration$addMetaDataColumn("N", "Subject count")
+
+  expect_error(
+    loadDataSetsFromExcel(
+      xlsFilePath = copyWithSubjectCountColumnN(
+        "CompiledDataSet_invalidSubjectCount.xlsx"
+      ),
+      importerConfigurationOrPath = importerConfiguration
+    ),
+    regexp = "ImporterParsingException"
   )
 })
 
