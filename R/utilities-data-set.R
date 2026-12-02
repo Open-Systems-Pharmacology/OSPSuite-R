@@ -203,10 +203,20 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' @details Load observed data from an excel file using an importer configuration
 #'
 #' The values of all grouping columns of the configuration are added to the
-#' meta data of the loaded data sets.
+#' meta data of the loaded data sets. The values of a column that is mapped to
+#' a meta data entry (see `DataImporterConfiguration$metaDataColumns`) are
+#' stored under the name of this entry.
 #'
-#' To read the number of subjects of aggregated data, the excel sheet must have a column
-#' `Subject count`.
+#' To read the number of subjects of aggregated data (`DataSet$subjectCount`),
+#' the column that holds it must be mapped to the meta data entry
+#' `Subject count`, e.g. with
+#' `importerConfiguration$addMetaDataColumn("N", "Subject count")`.
+#' `createImporterConfigurationForFile()` maps a column named `Subject count`
+#' automatically. If the configuration has a grouping column `Subject count`,
+#' e.g. added with `addGroupingColumn("Subject count")` to an earlier
+#' configuration, and the file has no column with this name, the import fails.
+#' Remove this grouping column with
+#' `importerConfiguration$removeGroupingColumn("Subject count")`.
 #'
 #' A grouping column `OutputPath` fills `DataSet$outputPath`, the path of the
 #' simulation output that each data set belongs to.

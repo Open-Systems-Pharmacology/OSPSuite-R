@@ -43,10 +43,20 @@ Load data sets from excel
 Load observed data from an excel file using an importer configuration
 
 The values of all grouping columns of the configuration are added to the
-meta data of the loaded data sets.
+meta data of the loaded data sets. The values of a column that is mapped to
+a meta data entry (see \code{DataImporterConfiguration$metaDataColumns}) are
+stored under the name of this entry.
 
-To read the number of subjects of aggregated data, the excel sheet must have a column
-\verb{Subject count}.
+To read the number of subjects of aggregated data (\code{DataSet$subjectCount}),
+the column that holds it must be mapped to the meta data entry
+\verb{Subject count}, e.g. with
+\code{importerConfiguration$addMetaDataColumn("N", "Subject count")}.
+\code{createImporterConfigurationForFile()} maps a column named \verb{Subject count}
+automatically. If the configuration has a grouping column \verb{Subject count},
+e.g. added with \code{addGroupingColumn("Subject count")} to an earlier
+configuration, and the file has no column with this name, the import fails.
+Remove this grouping column with
+\code{importerConfiguration$removeGroupingColumn("Subject count")}.
 
 A grouping column \code{OutputPath} fills \code{DataSet$outputPath}, the path of the
 simulation output that each data set belongs to.

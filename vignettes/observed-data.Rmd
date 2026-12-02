@@ -130,7 +130,11 @@ calculated from a certain number of subjects. This number is stored in the
 `subjectCount` field, so that it is available for later analyses, for example
 to calculate confidence intervals of the mean. It must be one positive whole
 number.
-To read it from an Excel file, add a column `Subject count` to the file and use an importer configuration that maps this column to the `Subject count` property (e.g., created in PK-Sim).
+To read it from an Excel file, map the column that holds the number of subjects
+to the meta data entry `Subject count` of the importer configuration, e.g. with
+`importerConfiguration$addMetaDataColumn("N", "Subject count")` (see
+[Importing data](#importing-data)). `createImporterConfigurationForFile()` maps
+a column named `Subject count` automatically.
 
 ```{r subjectCount}
 # The data set contains the mean values of 12 subjects
@@ -311,6 +315,27 @@ print(importerConfiguration)
 
 # Stop reading the error type from a column
 importerConfiguration$errorTypeColumn <- NULL
+```
+
+Columns of the file can be mapped to the standard meta data entries of observed
+data: `Species`, `Organ`, `Compartment`, `Molecule`, `Molecular Weight`,
+`Study Id`, `Subject Id`, `Gender`, `Dose`, `Route`, and `Subject count`. The
+values of a mapped column are stored in this meta data entry of each data set,
+and the data sets are grouped by this column. For example, the number of
+subjects of aggregated data (`DataSet$subjectCount`) is read from the column
+that is mapped to `Subject count`. The field `metaDataColumns` lists the mapped
+columns, with the meta data entries as names:
+
+```{r metaDataColumns}
+# Read the number of subjects of each data set from the column "N"
+importerConfiguration$addMetaDataColumn(
+  column = "N",
+  metaDataName = "Subject count"
+)
+importerConfiguration$metaDataColumns
+
+# Remove the mapping
+importerConfiguration$removeMetaDataColumn("Subject count")
 ```
 
 If only specific sheets from the excel file should be imported, they can be 
