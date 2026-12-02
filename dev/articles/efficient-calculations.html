@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ospsuite</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">13.0.1.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">13.0.1.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -269,21 +269,21 @@ performance.</p>
 <code class="sourceCode R"><span><span class="co"># now setting some parameter run values (the size of the array should match</span></span>
 <span><span class="co"># the number of parameters to vary for each batch</span></span>
 <span><span class="va">simBatch1</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "5155bbed-4ea1-4b1f-99b5-d7bc535808f1"</span></span>
+<span><span class="co">#&gt; [1] "98f67ac1-b894-4847-81e8-38da8924f961"</span></span>
 <span><span class="va">simBatch1</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "c370cd5f-88bc-49fb-a1b7-0cf6e8f0703a"</span></span>
+<span><span class="co">#&gt; [1] "a2515d7b-fd46-4bbb-81b0-449264ac8128"</span></span>
 <span><span class="va">simBatch1</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "97bca87a-7562-4ab1-94ac-86df3cb40dcc"</span></span>
+<span><span class="co">#&gt; [1] "8e4fd0a1-ccb9-43ae-babc-08ebe950f53a"</span></span>
 <span></span>
 <span><span class="co"># We only have one parameter to vary for simBatch2, therefore only one value to set</span></span>
 <span><span class="va">simBatch2</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "0c74f2a9-2dd2-4950-b338-4f19802c64f2"</span></span>
+<span><span class="co">#&gt; [1] "e3d92a8a-f68d-48aa-a3c7-216667aa27b6"</span></span>
 <span><span class="va">simBatch2</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "da3922b5-194a-423d-8a9e-16950584e149"</span></span>
+<span><span class="co">#&gt; [1] "8b158fa1-5cb1-4b71-8150-22109b271bdb"</span></span>
 <span><span class="va">simBatch2</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "2f32b796-bb99-4828-9c2e-0face45a93fb"</span></span>
+<span><span class="co">#&gt; [1] "9367f8c8-52fe-43ed-a115-76c810408a97"</span></span>
 <span><span class="va">simBatch2</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fl">400</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "4c3d3c53-234b-467c-9fed-60df1b250128"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "765bdaba-746d-45f8-99b4-14e42d0da915"</span></span></code></pre></div>
 <p>So far, we created 2 simulation batches, one with 3 parameter sets
 and the other one with 4. That means that 3 runs will be enqueued for
 simBatch1 and 4 will be enqueued for simBatch2. Each run gets a unique
@@ -296,13 +296,13 @@ simulated set of parameters.</p>
 <span><span class="co"># The resulting output is a named list, where the names are the ids of the enqueued runs.</span></span>
 <span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runSimulationBatches.html">runSimulationBatches</a></span><span class="op">(</span><span class="va">simulationBatches</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "1a99e530-5e18-419e-9aaa-bcf027f9725f.5155bbed-4ea1-4b1f-99b5-d7bc535808f1"</span></span>
-<span><span class="co">#&gt; [2] "1a99e530-5e18-419e-9aaa-bcf027f9725f.c370cd5f-88bc-49fb-a1b7-0cf6e8f0703a"</span></span>
-<span><span class="co">#&gt; [3] "1a99e530-5e18-419e-9aaa-bcf027f9725f.97bca87a-7562-4ab1-94ac-86df3cb40dcc"</span></span>
-<span><span class="co">#&gt; [4] "707b4a63-3e57-4804-b25e-b636e625474c.0c74f2a9-2dd2-4950-b338-4f19802c64f2"</span></span>
-<span><span class="co">#&gt; [5] "707b4a63-3e57-4804-b25e-b636e625474c.da3922b5-194a-423d-8a9e-16950584e149"</span></span>
-<span><span class="co">#&gt; [6] "707b4a63-3e57-4804-b25e-b636e625474c.2f32b796-bb99-4828-9c2e-0face45a93fb"</span></span>
-<span><span class="co">#&gt; [7] "707b4a63-3e57-4804-b25e-b636e625474c.4c3d3c53-234b-467c-9fed-60df1b250128"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "53d879a4-1eee-44b8-9502-54ec761945a0.98f67ac1-b894-4847-81e8-38da8924f961"</span></span>
+<span><span class="co">#&gt; [2] "53d879a4-1eee-44b8-9502-54ec761945a0.a2515d7b-fd46-4bbb-81b0-449264ac8128"</span></span>
+<span><span class="co">#&gt; [3] "53d879a4-1eee-44b8-9502-54ec761945a0.8e4fd0a1-ccb9-43ae-babc-08ebe950f53a"</span></span>
+<span><span class="co">#&gt; [4] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.e3d92a8a-f68d-48aa-a3c7-216667aa27b6"</span></span>
+<span><span class="co">#&gt; [5] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.8b158fa1-5cb1-4b71-8150-22109b271bdb"</span></span>
+<span><span class="co">#&gt; [6] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.9367f8c8-52fe-43ed-a115-76c810408a97"</span></span>
+<span><span class="co">#&gt; [7] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.765bdaba-746d-45f8-99b4-14e42d0da915"</span></span></code></pre></div>
 <p>The enqueued run values are cleared after calling
 <code><a href="../reference/runSimulationBatches.html">runSimulationBatches()</a></code>, so executing the run again would
 result in an empty results list. We can now set more values to the
@@ -312,13 +312,13 @@ are automatically cleared when <code><a href="../reference/runSimulationBatches.
 called.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">simBatch1</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "899f71ed-9951-4bd6-85fb-dc7e0dc70169"</span></span>
+<span><span class="co">#&gt; [1] "9ec86232-993e-4b3a-9d88-9d32ac7c2000"</span></span>
 <span><span class="va">simBatch1</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">40</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "d5b66934-52eb-4926-9cdd-0c93bc55fca1"</span></span>
+<span><span class="co">#&gt; [1] "689c5c99-f8a1-4e23-ae6d-1e030e6aa3b9"</span></span>
 <span><span class="va">simBatch2</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "cb9c1481-3623-4832-b7fa-cc8f225a038a"</span></span>
+<span><span class="co">#&gt; [1] "2e4ea0aa-2c51-470b-a824-554dcfc0cd2b"</span></span>
 <span><span class="va">simBatch2</span><span class="op">$</span><span class="fu">addRunValues</span><span class="op">(</span>parameterValues <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "7355a6af-4881-4ce4-8d85-8a9e24a08f9e"</span></span>
+<span><span class="co">#&gt; [1] "8ae9617f-82aa-4235-a302-99c4a0bcb919"</span></span>
 <span></span>
 <span><span class="co"># this run will be much faster as the simulation won't be initialized again.</span></span>
 <span><span class="co"># Only the new value will be set as specified when adding new run values with addRunValues</span></span>

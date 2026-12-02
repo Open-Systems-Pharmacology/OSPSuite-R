@@ -159,11 +159,11 @@ for the specific simulation
 # Get the id of the second simulation
 id <- sim2$id
 print(id)
-#> [1] "yv8jTmYkvEq9GEfswZfNOw"
+#> [1] "8-yYrPDKOkKBxWQ3jb-svw"
 # get the corresponding result
 sim2Results <- simulationResults[[id]]
 print(sim2Results$simulation$id)
-#> [1] "yv8jTmYkvEq9GEfswZfNOw"
+#> [1] "8-yYrPDKOkKBxWQ3jb-svw"
 ```
 
 ## Adding new outputs
@@ -260,7 +260,7 @@ runSimulations(simulations = sim)
 #> Warning in .getConcurrentSimulationRunnerResults(results = results, resultsIdSimulationIdMap = resultsIdSimulationIdMap, : One or more errors occurred. (Time points output schema is empty)
 #> -----------------------------------------------------
 #> Time points output schema is empty
-#> $`Gt7WSoqe8E-p57wcrdjRig`
+#> $xlA4sLQHe0GZAZgs0WloQA
 #> NULL
 
 # Add an interval

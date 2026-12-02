@@ -196,21 +196,21 @@ performance.
 # now setting some parameter run values (the size of the array should match
 # the number of parameters to vary for each batch
 simBatch1$addRunValues(parameterValues = c(1, 2))
-#> [1] "5155bbed-4ea1-4b1f-99b5-d7bc535808f1"
+#> [1] "98f67ac1-b894-4847-81e8-38da8924f961"
 simBatch1$addRunValues(parameterValues = c(3, 4))
-#> [1] "c370cd5f-88bc-49fb-a1b7-0cf6e8f0703a"
+#> [1] "a2515d7b-fd46-4bbb-81b0-449264ac8128"
 simBatch1$addRunValues(parameterValues = c(5, 6))
-#> [1] "97bca87a-7562-4ab1-94ac-86df3cb40dcc"
+#> [1] "8e4fd0a1-ccb9-43ae-babc-08ebe950f53a"
 
 # We only have one parameter to vary for simBatch2, therefore only one value to set
 simBatch2$addRunValues(parameterValues = 150)
-#> [1] "0c74f2a9-2dd2-4950-b338-4f19802c64f2"
+#> [1] "e3d92a8a-f68d-48aa-a3c7-216667aa27b6"
 simBatch2$addRunValues(parameterValues = 200)
-#> [1] "da3922b5-194a-423d-8a9e-16950584e149"
+#> [1] "8b158fa1-5cb1-4b71-8150-22109b271bdb"
 simBatch2$addRunValues(parameterValues = 300)
-#> [1] "2f32b796-bb99-4828-9c2e-0face45a93fb"
+#> [1] "9367f8c8-52fe-43ed-a115-76c810408a97"
 simBatch2$addRunValues(parameterValues = 400)
-#> [1] "4c3d3c53-234b-467c-9fed-60df1b250128"
+#> [1] "765bdaba-746d-45f8-99b4-14e42d0da915"
 ```
 
 So far, we created 2 simulation batches, one with 3 parameter sets and
@@ -227,13 +227,13 @@ simulated set of parameters.
 # The resulting output is a named list, where the names are the ids of the enqueued runs.
 results <- runSimulationBatches(simulationBatches)
 print(names(unlist(results)))
-#> [1] "1a99e530-5e18-419e-9aaa-bcf027f9725f.5155bbed-4ea1-4b1f-99b5-d7bc535808f1"
-#> [2] "1a99e530-5e18-419e-9aaa-bcf027f9725f.c370cd5f-88bc-49fb-a1b7-0cf6e8f0703a"
-#> [3] "1a99e530-5e18-419e-9aaa-bcf027f9725f.97bca87a-7562-4ab1-94ac-86df3cb40dcc"
-#> [4] "707b4a63-3e57-4804-b25e-b636e625474c.0c74f2a9-2dd2-4950-b338-4f19802c64f2"
-#> [5] "707b4a63-3e57-4804-b25e-b636e625474c.da3922b5-194a-423d-8a9e-16950584e149"
-#> [6] "707b4a63-3e57-4804-b25e-b636e625474c.2f32b796-bb99-4828-9c2e-0face45a93fb"
-#> [7] "707b4a63-3e57-4804-b25e-b636e625474c.4c3d3c53-234b-467c-9fed-60df1b250128"
+#> [1] "53d879a4-1eee-44b8-9502-54ec761945a0.98f67ac1-b894-4847-81e8-38da8924f961"
+#> [2] "53d879a4-1eee-44b8-9502-54ec761945a0.a2515d7b-fd46-4bbb-81b0-449264ac8128"
+#> [3] "53d879a4-1eee-44b8-9502-54ec761945a0.8e4fd0a1-ccb9-43ae-babc-08ebe950f53a"
+#> [4] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.e3d92a8a-f68d-48aa-a3c7-216667aa27b6"
+#> [5] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.8b158fa1-5cb1-4b71-8150-22109b271bdb"
+#> [6] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.9367f8c8-52fe-43ed-a115-76c810408a97"
+#> [7] "945ad00c-2faf-4c0a-96d1-e71d374eee0c.765bdaba-746d-45f8-99b4-14e42d0da915"
 ```
 
 The enqueued run values are cleared after calling
@@ -248,13 +248,13 @@ is called.
 ``` r
 
 simBatch1$addRunValues(parameterValues = c(10, 20))
-#> [1] "899f71ed-9951-4bd6-85fb-dc7e0dc70169"
+#> [1] "9ec86232-993e-4b3a-9d88-9d32ac7c2000"
 simBatch1$addRunValues(parameterValues = c(30, 40))
-#> [1] "d5b66934-52eb-4926-9cdd-0c93bc55fca1"
+#> [1] "689c5c99-f8a1-4e23-ae6d-1e030e6aa3b9"
 simBatch2$addRunValues(parameterValues = 500)
-#> [1] "cb9c1481-3623-4832-b7fa-cc8f225a038a"
+#> [1] "2e4ea0aa-2c51-470b-a824-554dcfc0cd2b"
 simBatch2$addRunValues(parameterValues = 200)
-#> [1] "7355a6af-4881-4ce4-8d85-8a9e24a08f9e"
+#> [1] "8ae9617f-82aa-4235-a302-99c4a0bcb919"
 
 # this run will be much faster as the simulation won't be initialized again.
 # Only the new value will be set as specified when adding new run values with addRunValues
