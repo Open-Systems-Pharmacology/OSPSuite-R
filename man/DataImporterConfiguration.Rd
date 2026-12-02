@@ -227,8 +227,7 @@ subjects of aggregated data (\code{DataSet$subjectCount}) from the column
     \describe{
       \item{\code{column}}{Name of the column}
       \item{\code{metaDataName}}{Name of the meta data entry, one of the values of
-\code{ObservedDataMetaData}, e.g. \code{ObservedDataMetaData$SubjectCount} or
-\code{"Subject count"} (case-sensitive). Other values give an error.}
+\code{ObservedDataMetaData}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -238,8 +237,7 @@ subjects of aggregated data (\code{DataSet$subjectCount}) from the column
 \if{html}{\out{<a id="method-DataImporterConfiguration-removeMetaDataColumn"></a>}}
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-removeMetaDataColumn}{}}}
 \subsection{\code{DataImporterConfiguration$removeMetaDataColumn()}}{
-  Remove the column that is mapped to a meta data entry. The column is no
-longer used for grouping the data sets.
+  Remove the column that is mapped to a meta data entry.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$removeMetaDataColumn(metaDataName)}
@@ -248,8 +246,7 @@ longer used for grouping the data sets.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{metaDataName}}{Name of the meta data entry, e.g. \code{"Subject count"}.
-The same values as in \code{addMetaDataColumn()} are accepted.}
+      \item{\code{metaDataName}}{Name of the meta data entry, e.g. \code{"Subject count"}.}
     }
     \if{html}{\out{</div>}}
   }

@@ -416,8 +416,7 @@ DataImporterConfiguration <- R6::R6Class(
     #' `N`.
     #' @param column Name of the column
     #' @param metaDataName Name of the meta data entry, one of the values of
-    #' `ObservedDataMetaData`, e.g. `ObservedDataMetaData$SubjectCount` or
-    #' `"Subject count"` (case-sensitive). Other values give an error.
+    #' `ObservedDataMetaData`.
     addMetaDataColumn = function(column, metaDataName) {
       validateIsString(column)
       validateIsOfLength(column, 1)
@@ -436,10 +435,8 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Remove the column that is mapped to a meta data entry. The column is no
-    #' longer used for grouping the data sets.
+    #' Remove the column that is mapped to a meta data entry.
     #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`.
-    #' The same values as in `addMetaDataColumn()` are accepted.
     removeMetaDataColumn = function(metaDataName) {
       validateIsString(metaDataName)
       validateIsOfLength(metaDataName, 1)

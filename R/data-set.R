@@ -200,7 +200,7 @@ DataSet <- R6::R6Class(
       # failed calculation, so it must not remove an existing count
       isNaN <- is.numeric(value) && length(value) == 1 && is.nan(value)
       if (is.null(value) || (length(value) == 1 && is.na(value) && !isNaN)) {
-        self$removeMetaData(.subjectCountMetaDataName)
+        self$removeMetaData(ObservedDataMetaData$SubjectCount)
         return(invisible(self))
       }
       # R numbers are doubles and text is accepted, but .NET needs an integer,
@@ -296,7 +296,7 @@ DataSet <- R6::R6Class(
     #' @param name Name of new meta data list entry
     #' @param value Value of new meta data list entry
     addMetaData = function(name, value) {
-      if (identical(name, .subjectCountMetaDataName)) {
+      if (identical(name, ObservedDataMetaData$SubjectCount)) {
         # Same rules as for all other entries: the value is text. A missing
         # value does not remove the entry here, use `removeMetaData()`.
         validateIsString(value)
@@ -393,7 +393,7 @@ DataSet <- R6::R6Class(
       # The number of subjects and the output path are printed above, not
       # again as meta data. An output path entry that is not set, e.g. one of
       # only spaces, stays in the meta data list.
-      printedAbove <- .subjectCountMetaDataName
+      printedAbove <- ObservedDataMetaData$SubjectCount
       if (!is.null(outputPath)) {
         printedAbove <- c(printedAbove, .outputPathMetaDataName)
       }

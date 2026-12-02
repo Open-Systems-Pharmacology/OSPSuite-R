@@ -77,7 +77,7 @@ dataSetToDataFrame <- function(dataSets) {
     lapply(dataSets, \(x) names(x$metaData)),
     use.names = F
   ))
-  for (name in setdiff(metaDataNames, .subjectCountMetaDataName)) {
+  for (name in setdiff(metaDataNames, ObservedDataMetaData$SubjectCount)) {
     obsData[[name]] <- .makeDataFrameColumn(
       dataSets,
       "metaData",
@@ -207,19 +207,6 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' a meta data entry (see `DataImporterConfiguration$metaDataColumns`) are
 #' stored under the name of this entry.
 #'
-#' To read the number of subjects of aggregated data (`DataSet$subjectCount`),
-#' the column that holds it must be mapped to the meta data entry
-#' `Subject count`, e.g. with
-#' `importerConfiguration$addMetaDataColumn("N", "Subject count")`. A grouping
-#' column named `Subject count` also works.
-#' `createImporterConfigurationForFile()` maps a column named `Subject count`
-#' automatically. If the configuration has a grouping column `Subject count`,
-#' for example from a configuration that was created with an earlier version
-#' of ospsuite, and the file has no column with this name, the import fails.
-#' Remove this grouping column with
-#' `importerConfiguration$removeGroupingColumn("Subject count")`. The same
-#' holds for a column that is mapped to a meta data entry; remove the mapping
-#' with `importerConfiguration$removeMetaDataColumn()`.
 #'
 #' A grouping column `OutputPath` fills `DataSet$outputPath`, the path of the
 #' simulation output that each data set belongs to.
@@ -542,11 +529,6 @@ dataSetsFromDataFrame <- function(data) {
   return(dataSets)
 }
 
-# Name of the meta data entry that stores `DataSet$subjectCount`. This is the
-# standard meta data entry of observed data in OSPSuite.Core
-# (`Constants.ObservedData.SUBJECT_COUNT`), shown in PK-Sim and MoBi.
-.subjectCountMetaDataName <- ObservedDataMetaData$SubjectCount
-
 # Name of the meta data entry that stores `DataSet$outputPath`. PK-Sim and
 # MoBi use this entry to map observed data to a simulation output.
 .outputPathMetaDataName <- "OutputPath"
@@ -666,7 +648,7 @@ dataSetsFromDataFrame <- function(data) {
       warning(
         messages$warningInvalidSubjectCount(
           dataSetName,
-          dataRepository$metaData[[.subjectCountMetaDataName]]
+          dataRepository$metaData[[ObservedDataMetaData$SubjectCount]]
         ),
         call. = FALSE
       )
