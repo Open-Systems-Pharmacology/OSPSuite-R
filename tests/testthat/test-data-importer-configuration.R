@@ -598,7 +598,7 @@ test_that("it throws an error for an unknown meta data entry", {
   importerConfiguration <- DataImporterConfiguration$new()
   expect_error(
     importerConfiguration$addMetaDataColumn("N", "subject count"),
-    regexp = "is not a meta data entry"
+    regexp = "is not a valid value in `ObservedDataMetaData`"
   )
   expect_snapshot(
     error = TRUE,
@@ -636,7 +636,18 @@ test_that("the accepted meta data entries are the ones of .NET", {
     ", ",
     fixed = TRUE
   )[[1]]
-  expect_identical(.observedDataMetaDataNames, netNames)
+  expect_identical(enumValues(ObservedDataMetaData), netNames)
+})
+
+test_that("it accepts the values of ObservedDataMetaData", {
+  importerConfiguration <- DataImporterConfiguration$new()
+  importerConfiguration$addMetaDataColumn("N", ObservedDataMetaData$SubjectCount)
+  expect_identical(
+    importerConfiguration$metaDataColumns,
+    c("Subject count" = "N")
+  )
+  importerConfiguration$removeMetaDataColumn(ObservedDataMetaData$SubjectCount)
+  expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
 })
 
 test_that("it throws an error for an invalid column or meta data entry", {

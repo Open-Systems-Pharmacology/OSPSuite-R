@@ -415,15 +415,17 @@ DataImporterConfiguration <- R6::R6Class(
     #' subjects of aggregated data (`DataSet$subjectCount`) from the column
     #' `N`.
     #' @param column Name of the column
-    #' @param metaDataName Name of the meta data entry. One of `"Species"`,
-    #' `"Organ"`, `"Compartment"`, `"Molecule"`, `"Molecular Weight"`,
-    #' `"Study Id"`, `"Subject Id"`, `"Gender"`, `"Dose"`, `"Route"` and
+    #' @param metaDataName Name of the meta data entry, one of the values of
+    #' `ObservedDataMetaData`, e.g. `ObservedDataMetaData$SubjectCount` or
     #' `"Subject count"` (case-sensitive). Other values give an error.
     addMetaDataColumn = function(column, metaDataName) {
       validateIsString(column)
       validateIsOfLength(column, 1)
       ospsuite.utils::validateHasOnlyNonEmptyStrings(column)
-      private$.validateMetaDataName(metaDataName)
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
+      validateEnumValue(metaDataName, ObservedDataMetaData)
       private$.dataImporterTask$call(
         "AddMetaDataColumn",
         self,
@@ -439,7 +441,11 @@ DataImporterConfiguration <- R6::R6Class(
     #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`.
     #' The same values as in `addMetaDataColumn()` are accepted.
     removeMetaDataColumn = function(metaDataName) {
-      private$.validateMetaDataName(metaDataName)
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
+      # .NET ignores an unknown meta data entry when a mapping is removed
+      validateEnumValue(metaDataName, ObservedDataMetaData)
       private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
       invisible(self)
     },
@@ -480,23 +486,6 @@ DataImporterConfiguration <- R6::R6Class(
   ),
   private = list(
     .dataImporterTask = NULL,
-    # Checks the meta data entry in R for `addMetaDataColumn()` and
-    # `removeMetaDataColumn()`, so both give the same message. .NET checks it
-    # only when a column is mapped and ignores an unknown entry when removing.
-    .validateMetaDataName = function(metaDataName) {
-      validateIsString(metaDataName)
-      validateIsOfLength(metaDataName, 1)
-      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
-      if (!metaDataName %in% .observedDataMetaDataNames) {
-        stop(
-          messages$errorUnknownMetaDataName(
-            metaDataName,
-            .observedDataMetaDataNames
-          ),
-          call. = FALSE
-        )
-      }
-    },
     .timeColumn = function() {
       return(private$.dataImporterTask$call("GetTime", self))
     },

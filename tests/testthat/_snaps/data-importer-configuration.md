@@ -87,18 +87,20 @@
     Code
       importerConfiguration$addMetaDataColumn("N", "subject count")
     Condition
-      Error:
-      ! "subject count" is not a meta data entry of observed data.
-      Accepted values are: "Species", "Organ", "Compartment", "Molecule", "Molecular Weight", "Study Id", "Subject Id", "Gender", "Dose", "Route", and "Subject count".
+      Error in `validateEnumValue()`:
+      ! subject count is not a valid value in `ObservedDataMetaData`.
+      All valid values can be found using `ObservedDataMetaData`
+      Did you mean one of these: Subject count ?
 
 ---
 
     Code
       importerConfiguration$removeMetaDataColumn("subject count")
     Condition
-      Error:
-      ! "subject count" is not a meta data entry of observed data.
-      Accepted values are: "Species", "Organ", "Compartment", "Molecule", "Molecular Weight", "Study Id", "Subject Id", "Gender", "Dose", "Route", and "Subject count".
+      Error in `validateEnumValue()`:
+      ! subject count is not a valid value in `ObservedDataMetaData`.
+      All valid values can be found using `ObservedDataMetaData`
+      Did you mean one of these: Subject count ?
 
 # it throws an error for an invalid column or meta data entry
 

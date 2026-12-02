@@ -77,16 +77,14 @@ reading the error type from a column.}
 The values of a grouping column are stored in the meta data of the
 imported data sets under the column name. Columns that are mapped to a
 meta data entry (see \code{metaDataColumns}) also group the data sets, but
-are not listed here. Their values are stored under the name of the meta
-data entry. For example, \code{DataSet$subjectCount} is read only from the
-meta data entry \verb{Subject count}, so a column \code{N} must be mapped with
-\code{addMetaDataColumn("N", "Subject count")}.}
+are not listed here.
+Read-only; use \code{addGroupingColumn()} and
+\code{removeGroupingColumn()} to add or remove groupings.}
 
-    \item{\code{metaDataColumns}}{Columns that are mapped to a meta data entry of
+    \item{\code{metaDataColumns}}{Column names that  are mapped to a meta data entry of
 observed data, as a named character vector. The names are the meta data
 entries and the values are the column names, e.g.
-\code{c("Subject count" = "N")}. These columns are not listed in
-\code{groupingColumns}. Read-only; use \code{addMetaDataColumn()} and
+\code{c("Subject count" = "N")}. Read-only; use \code{addMetaDataColumn()} and
 \code{removeMetaDataColumn()} to change the mapping.}
 
     \item{\code{sheets}}{Names of the sheets (list of strings) of the excel workbook for which the
@@ -175,8 +173,7 @@ will be exported to.}
 \if{html}{\out{<a id="method-DataImporterConfiguration-addGroupingColumn"></a>}}
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-addGroupingColumn}{}}}
 \subsection{\code{DataImporterConfiguration$addGroupingColumn()}}{
-  Add a column for grouping the data sets. Nothing happens if the column
-is already a grouping column or is mapped to a meta data entry.
+  Add a column for grouping the data sets.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$addGroupingColumn(column)}
@@ -195,9 +192,7 @@ is already a grouping column or is mapped to a meta data entry.
 \if{html}{\out{<a id="method-DataImporterConfiguration-removeGroupingColumn"></a>}}
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-removeGroupingColumn}{}}}
 \subsection{\code{DataImporterConfiguration$removeGroupingColumn()}}{
-  Remove a column for grouping the data sets. Nothing happens if the
-column is not in \code{groupingColumns}. To remove a column that is mapped to
-a meta data entry, use \code{removeMetaDataColumn()}.
+  Remove a column for grouping the data sets.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$removeGroupingColumn(column)}
@@ -221,12 +216,7 @@ values of this column are stored in this meta data entry of the
 imported data sets, and the data sets are grouped by this column. For
 example, \code{addMetaDataColumn("N", "Subject count")} reads the number of
 subjects of aggregated data (\code{DataSet$subjectCount}) from the column
-\code{N}. A column that was mapped to the same meta data entry before is no
-longer used. If \code{column} is already a grouping column or is mapped to
-another meta data entry, it is now mapped only to \code{metaDataName}, and
-its placeholder in \code{namingPattern}, e.g. \code{{N}}, is replaced by
-\code{{metaDataName}}, e.g. \verb{\{Subject count\}} (or removed if the naming
-pattern already contains \code{{metaDataName}}).
+\code{N}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$addMetaDataColumn(column, metaDataName)}
@@ -236,9 +226,8 @@ pattern already contains \code{{metaDataName}}).
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{column}}{Name of the column}
-      \item{\code{metaDataName}}{Name of the meta data entry. One of \code{"Species"},
-\code{"Organ"}, \code{"Compartment"}, \code{"Molecule"}, \code{"Molecular Weight"},
-\code{"Study Id"}, \code{"Subject Id"}, \code{"Gender"}, \code{"Dose"}, \code{"Route"} and
+      \item{\code{metaDataName}}{Name of the meta data entry, one of the values of
+\code{ObservedDataMetaData}, e.g. \code{ObservedDataMetaData$SubjectCount} or
 \code{"Subject count"} (case-sensitive). Other values give an error.}
     }
     \if{html}{\out{</div>}}
@@ -250,8 +239,7 @@ pattern already contains \code{{metaDataName}}).
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-removeMetaDataColumn}{}}}
 \subsection{\code{DataImporterConfiguration$removeMetaDataColumn()}}{
   Remove the column that is mapped to a meta data entry. The column is no
-longer used for grouping the data sets. Nothing happens if no column is
-mapped to this meta data entry.
+longer used for grouping the data sets.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$removeMetaDataColumn(metaDataName)}
@@ -261,8 +249,7 @@ mapped to this meta data entry.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{metaDataName}}{Name of the meta data entry, e.g. \code{"Subject count"}.
-The same values as in \code{addMetaDataColumn()} are accepted. Other values
-give an error.}
+The same values as in \code{addMetaDataColumn()} are accepted.}
     }
     \if{html}{\out{</div>}}
   }

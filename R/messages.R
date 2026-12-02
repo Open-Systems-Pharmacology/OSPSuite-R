@@ -113,13 +113,6 @@ messages$errorInvalidSubjectCount <- function(value) {
   )
 }
 
-messages$errorUnknownMetaDataName <- function(metaDataName, metaDataNames) {
-  cliFormat(
-    "{.val {metaDataName}} is not a meta data entry of observed data.",
-    "Accepted values are: {.val {metaDataNames}}."
-  )
-}
-
 messages$errorInvalidOutputPath <- function(value) {
   if (is.null(value)) {
     return(cliFormat(
