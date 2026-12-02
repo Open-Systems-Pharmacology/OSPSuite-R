@@ -93,18 +93,42 @@
 # it throws an error for an invalid column or meta data entry
 
     Code
+      importerConfiguration$addMetaDataColumn(NULL, "Organ")
+    Condition
+      Error in `validateIsOfType()`:
+      ! argument "column" is of type <NULL>, but expected <character>!
+
+---
+
+    Code
       importerConfiguration$addMetaDataColumn("", "Organ")
     Condition
-      Error:
-      ! `column` must be one non-empty text value, not "".
+      Error in `ospsuite.utils::validateHasOnlyNonEmptyStrings()`:
+      ! argument "column" has empty strings!
 
 ---
 
     Code
       importerConfiguration$addMetaDataColumn("N", NA_character_)
     Condition
-      Error:
-      ! `metaDataName` must be one non-empty text value, not NA.
+      Error in `ospsuite.utils::validateHasOnlyNonEmptyStrings()`:
+      ! argument "metaDataName" has empty strings!
+
+---
+
+    Code
+      importerConfiguration$addMetaDataColumn("N", c("Organ", "Species"))
+    Condition
+      Error in `validateIsOfLength()`:
+      ! Object should be of length 1, but is of length 2 instead.
+
+---
+
+    Code
+      importerConfiguration$removeMetaDataColumn("")
+    Condition
+      Error in `ospsuite.utils::validateHasOnlyNonEmptyStrings()`:
+      ! argument "metaDataName" has empty strings!
 
 # It can print the configuration with meta data columns
 

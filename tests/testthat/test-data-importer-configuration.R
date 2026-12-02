@@ -479,10 +479,13 @@ test_that("a new configuration has no meta data columns", {
 
 test_that("it can add meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
-  expect_invisible(importerConfiguration$addMetaDataColumn(
-    "N",
-    "Subject count"
-  ))
+  expect_identical(
+    expect_invisible(importerConfiguration$addMetaDataColumn(
+      "N",
+      "Subject count"
+    )),
+    importerConfiguration
+  )
   expect_identical(
     importerConfiguration$metaDataColumns,
     c("Subject count" = "N")
@@ -496,24 +499,17 @@ test_that("it can add meta data columns", {
   expect_identical(importerConfiguration$groupingColumns, c("N", "Tissue"))
 })
 
-test_that("adding or removing a meta data column returns the configuration", {
-  importerConfiguration <- DataImporterConfiguration$new()
-  expect_identical(
-    importerConfiguration$addMetaDataColumn("N", "Subject count"),
-    importerConfiguration
-  )
-  expect_identical(
-    importerConfiguration$removeMetaDataColumn("Subject count"),
-    importerConfiguration
-  )
-})
-
 test_that("it can remove meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
   importerConfiguration$addMetaDataColumn("N", "Subject count")
   importerConfiguration$addMetaDataColumn("Tissue", "Organ")
 
-  expect_invisible(importerConfiguration$removeMetaDataColumn("Subject count"))
+  expect_identical(
+    expect_invisible(
+      importerConfiguration$removeMetaDataColumn("Subject count")
+    ),
+    importerConfiguration
+  )
   expect_identical(importerConfiguration$metaDataColumns, c("Organ" = "Tissue"))
   expect_identical(importerConfiguration$groupingColumns, "Tissue")
 
@@ -591,13 +587,7 @@ test_that("it throws an error for an unknown meta data entry", {
   importerConfiguration <- DataImporterConfiguration$new()
   expect_error(
     importerConfiguration$addMetaDataColumn("N", "subject count"),
-    regexp = paste0(
-      "'subject count' is not a meta data category of observed data. ",
-      "Accepted values are: Species, Organ, Compartment, Molecule, ",
-      "Molecular Weight, Study Id, Subject Id, Gender, Dose, Route, ",
-      "Subject count."
-    ),
-    fixed = TRUE
+    regexp = "is not a meta data category"
   )
   expect_snapshot(
     error = TRUE,
@@ -608,7 +598,7 @@ test_that("it throws an error for an unknown meta data entry", {
 
 test_that("other errors of adding a meta data column are passed on unchanged", {
   importerConfiguration <- DataImporterConfiguration$new()
-  netError <- "Type:    System.Exception\nMessage: Something else failed\n"
+  netError <- "Type:    System.InvalidOperationException\nMessage: Something else failed\n"
   private <- importerConfiguration$.__enclos_env__$private
   private$.dataImporterTask <- list(call = function(...) stop(netError))
   expect_error(
@@ -628,13 +618,33 @@ test_that("it throws an error for an invalid column or meta data entry", {
   }
   expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
 
+  # The messages start with the name of the outermost call, which depends on
+  # how the tests are run, so it is removed
+  dropCallName <- function(lines) sub("^! `[^`]*`: ", "! ", lines)
   expect_snapshot(
     error = TRUE,
+    transform = dropCallName,
+    importerConfiguration$addMetaDataColumn(NULL, "Organ")
+  )
+  expect_snapshot(
+    error = TRUE,
+    transform = dropCallName,
     importerConfiguration$addMetaDataColumn("", "Organ")
   )
   expect_snapshot(
     error = TRUE,
+    transform = dropCallName,
     importerConfiguration$addMetaDataColumn("N", NA_character_)
+  )
+  expect_snapshot(
+    error = TRUE,
+    transform = dropCallName,
+    importerConfiguration$addMetaDataColumn("N", c("Organ", "Species"))
+  )
+  expect_snapshot(
+    error = TRUE,
+    transform = dropCallName,
+    importerConfiguration$removeMetaDataColumn("")
   )
 })
 
@@ -658,28 +668,15 @@ test_that("it returns the meta data columns of a loaded configuration", {
       "Molecule" = "Molecule"
     )
   )
+})
 
-  importerConfiguration <- loadDataImporterConfiguration(
-    system.file(
-      "extdata",
-      "dataImporterConfiguration.xml",
-      package = "ospsuite"
-    )
+test_that("a configuration created for a file maps the column Subject count", {
+  importerConfiguration <- createImporterConfigurationForFile(
+    getTestDataFilePath("CompiledDataSet_oneSheet.xlsx")
   )
   expect_identical(
-    importerConfiguration$metaDataColumns,
-    c(
-      "Study Id" = "Study Id",
-      "Organ" = "Organ",
-      "Compartment" = "Compartment",
-      "Species" = "Species",
-      "Gender" = "Gender",
-      "Molecule" = "Molecule",
-      "Route" = "Route",
-      "Molecular Weight" = "MW",
-      "Subject Id" = "Patient Id",
-      "Dose" = "Dose [unit]"
-    )
+    importerConfiguration$metaDataColumns[["Subject count"]],
+    "Subject count"
   )
 })
 

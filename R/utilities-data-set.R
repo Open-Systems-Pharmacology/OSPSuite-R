@@ -210,11 +210,12 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' To read the number of subjects of aggregated data (`DataSet$subjectCount`),
 #' the column that holds it must be mapped to the meta data entry
 #' `Subject count`, e.g. with
-#' `importerConfiguration$addMetaDataColumn("N", "Subject count")`.
+#' `importerConfiguration$addMetaDataColumn("N", "Subject count")`. A grouping
+#' column named `Subject count` also works.
 #' `createImporterConfigurationForFile()` maps a column named `Subject count`
 #' automatically. If the configuration has a grouping column `Subject count`,
-#' e.g. added with `addGroupingColumn("Subject count")` to an earlier
-#' configuration, and the file has no column with this name, the import fails.
+#' for example from a configuration that was created with an earlier version
+#' of ospsuite, and the file has no column with this name, the import fails.
 #' Remove this grouping column with
 #' `importerConfiguration$removeGroupingColumn("Subject count")`.
 #'

@@ -403,15 +403,22 @@ DataImporterConfiguration <- R6::R6Class(
     #' subjects of aggregated data (`DataSet$subjectCount`) from the column
     #' `N`. A column that was mapped to the same meta data entry before is no
     #' longer used. If `column` is already a grouping column or is mapped to
-    #' another meta data entry, it is now mapped only to `metaDataName`.
+    #' another meta data entry, it is now mapped only to `metaDataName`, and
+    #' its placeholder in `namingPattern`, e.g. `{N}`, is replaced by
+    #' `{metaDataName}`, e.g. `{Subject count}` (or removed if the naming
+    #' pattern already contains `{metaDataName}`).
     #' @param column Name of the column
     #' @param metaDataName Name of the meta data entry. One of `"Species"`,
     #' `"Organ"`, `"Compartment"`, `"Molecule"`, `"Molecular Weight"`,
     #' `"Study Id"`, `"Subject Id"`, `"Gender"`, `"Dose"`, `"Route"` and
-    #' `"Subject count"`. Other values give an error.
+    #' `"Subject count"` (case-sensitive). Other values give an error.
     addMetaDataColumn = function(column, metaDataName) {
-      private$.validateNonEmptyString(column, "column")
-      private$.validateNonEmptyString(metaDataName, "metaDataName")
+      validateIsString(column)
+      validateIsOfLength(column, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(column)
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
       tryCatch(
         private$.dataImporterTask$call(
           "AddMetaDataColumn",
@@ -420,22 +427,17 @@ DataImporterConfiguration <- R6::R6Class(
           metaDataName
         ),
         error = function(e) {
-          # Show only the message of the .NET exception for an unknown meta
-          # data entry, without the exception type and the stack trace
-          netMessage <- regmatches(
-            conditionMessage(e),
-            regexpr("(?<=Message: )[^\r\n]*", conditionMessage(e), perl = TRUE)
-          )
-          isUnknownMetaData <- length(netMessage) == 1 &&
-            grepl(
-              "is not a meta data category of observed data",
-              netMessage,
-              fixed = TRUE
-            )
-          if (!isUnknownMetaData) {
+          # .NET throws an `OSPSuiteException` only for an unknown meta data
+          # entry. Show only its message, without the exception type and the
+          # stack trace.
+          if (!grepl("OSPSuiteException", conditionMessage(e), fixed = TRUE)) {
             stop(e)
           }
-          stop(netMessage, call. = FALSE)
+          message <- stringr::str_extract(
+            conditionMessage(e),
+            "(?<=Message: )[^\\r\\n]*"
+          )
+          stop(message, call. = FALSE)
         }
       )
       invisible(self)
@@ -447,7 +449,9 @@ DataImporterConfiguration <- R6::R6Class(
     #' mapped to this meta data entry.
     #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`
     removeMetaDataColumn = function(metaDataName) {
-      private$.validateNonEmptyString(metaDataName, "metaDataName")
+      validateIsString(metaDataName)
+      validateIsOfLength(metaDataName, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
       private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
       invisible(self)
     },
@@ -544,18 +548,6 @@ DataImporterConfiguration <- R6::R6Class(
       unit <- mappedColumn$get("Unit")
       columnName <- unit$get("ColumnName")
       return(!(is.null(columnName) || nchar(columnName) == 0))
-    },
-    # .NET accepts an empty string and writes a mapping without column or meta
-    # data entry, so it is checked here
-    .validateNonEmptyString = function(value, argumentName) {
-      validateIsString(value)
-      validateIsOfLength(value, 1)
-      if (is.na(value) || !nzchar(value)) {
-        stop(
-          messages$errorNotNonEmptyString(argumentName, value),
-          call. = FALSE
-        )
-      }
     }
   )
 )

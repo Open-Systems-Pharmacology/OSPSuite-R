@@ -50,11 +50,12 @@ stored under the name of this entry.
 To read the number of subjects of aggregated data (\code{DataSet$subjectCount}),
 the column that holds it must be mapped to the meta data entry
 \verb{Subject count}, e.g. with
-\code{importerConfiguration$addMetaDataColumn("N", "Subject count")}.
+\code{importerConfiguration$addMetaDataColumn("N", "Subject count")}. A grouping
+column named \verb{Subject count} also works.
 \code{createImporterConfigurationForFile()} maps a column named \verb{Subject count}
 automatically. If the configuration has a grouping column \verb{Subject count},
-e.g. added with \code{addGroupingColumn("Subject count")} to an earlier
-configuration, and the file has no column with this name, the import fails.
+for example from a configuration that was created with an earlier version
+of ospsuite, and the file has no column with this name, the import fails.
 Remove this grouping column with
 \code{importerConfiguration$removeGroupingColumn("Subject count")}.
 

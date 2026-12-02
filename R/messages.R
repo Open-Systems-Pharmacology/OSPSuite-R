@@ -124,12 +124,6 @@ messages$errorInvalidOutputPath <- function(value) {
   )
 }
 
-messages$errorNotNonEmptyString <- function(argumentName, value) {
-  cliFormat(
-    "{.arg {argumentName}} must be one non-empty text value, not {.val {value}}."
-  )
-}
-
 messages$warningInvalidSubjectCount <- function(dataSetName, value) {
   cliFormat(
     "The meta data entry {.field Subject count} of the data set {.val {dataSetName}} is {.val {value}}, which is not a positive whole number.",

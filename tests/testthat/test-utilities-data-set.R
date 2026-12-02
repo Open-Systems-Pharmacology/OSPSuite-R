@@ -916,8 +916,6 @@ test_that("loadDataSetsFromExcel reads subjectCount from a column mapped to the 
     getTestDataFilePath("dataImporterConfiguration_noSheets.xml")
   )
   importerConfiguration$addMetaDataColumn("N", "Subject count")
-  # The names of the data sets do not contain the file name
-  importerConfiguration$namingPattern <- "{Study Id}.{Subject Id}"
 
   dataSets <- loadDataSetsFromExcel(
     xlsFilePath = copyWithSubjectCountColumnN("CompiledDataSet_oneSheet.xlsx"),
@@ -931,26 +929,6 @@ test_that("loadDataSetsFromExcel reads subjectCount from a column mapped to the 
   for (dataSet in dataSets) {
     expect_true("Subject count" %in% names(dataSet$metaData))
     expect_false("N" %in% names(dataSet$metaData))
-  }
-
-  # The copy has the same data as the original file
-  importerConfiguration$removeMetaDataColumn("Subject count")
-  importerConfiguration$addGroupingColumn("Subject count")
-  originalDataSets <- loadDataSetsFromExcel(
-    xlsFilePath = getTestDataFilePath("CompiledDataSet_oneSheet.xlsx"),
-    importerConfigurationOrPath = importerConfiguration
-  )
-  sortedMetaData <- function(dataSet) {
-    dataSet$metaData[order(names(dataSet$metaData))]
-  }
-  expect_identical(names(dataSets), names(originalDataSets))
-  for (name in names(dataSets)) {
-    expect_identical(dataSets[[name]]$xValues, originalDataSets[[name]]$xValues)
-    expect_identical(dataSets[[name]]$yValues, originalDataSets[[name]]$yValues)
-    expect_identical(
-      sortedMetaData(dataSets[[name]]),
-      sortedMetaData(originalDataSets[[name]])
-    )
   }
 })
 

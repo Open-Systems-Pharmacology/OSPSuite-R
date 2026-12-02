@@ -216,7 +216,10 @@ example, \code{addMetaDataColumn("N", "Subject count")} reads the number of
 subjects of aggregated data (\code{DataSet$subjectCount}) from the column
 \code{N}. A column that was mapped to the same meta data entry before is no
 longer used. If \code{column} is already a grouping column or is mapped to
-another meta data entry, it is now mapped only to \code{metaDataName}.
+another meta data entry, it is now mapped only to \code{metaDataName}, and
+its placeholder in \code{namingPattern}, e.g. \code{{N}}, is replaced by
+\code{{metaDataName}}, e.g. \verb{\{Subject count\}} (or removed if the naming
+pattern already contains \code{{metaDataName}}).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$addMetaDataColumn(column, metaDataName)}
@@ -229,7 +232,7 @@ another meta data entry, it is now mapped only to \code{metaDataName}.
       \item{\code{metaDataName}}{Name of the meta data entry. One of \code{"Species"},
 \code{"Organ"}, \code{"Compartment"}, \code{"Molecule"}, \code{"Molecular Weight"},
 \code{"Study Id"}, \code{"Subject Id"}, \code{"Gender"}, \code{"Dose"}, \code{"Route"} and
-\code{"Subject count"}. Other values give an error.}
+\code{"Subject count"} (case-sensitive). Other values give an error.}
     }
     \if{html}{\out{</div>}}
   }
