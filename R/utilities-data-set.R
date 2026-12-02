@@ -203,9 +203,7 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' @details Load observed data from an excel file using an importer configuration
 #'
 #' The values of all grouping columns of the configuration are added to the
-#' meta data of the loaded data sets. The values of a column that is mapped to
-#' a meta data entry (see `DataImporterConfiguration$metaDataColumns`) are
-#' stored under the name of this entry.
+#' meta data of the loaded data sets.
 #'
 #'
 #' A grouping column `OutputPath` fills `DataSet$outputPath`, the path of the
