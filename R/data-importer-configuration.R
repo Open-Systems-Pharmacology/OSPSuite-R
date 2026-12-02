@@ -272,10 +272,9 @@ DataImporterConfiguration <- R6::R6Class(
     #' The values of a grouping column are stored in the meta data of the
     #' imported data sets under the column name. Columns that are mapped to a
     #' meta data entry (see `metaDataColumns`) also group the data sets, but
-    #' are not listed here. Their values are stored under the name of the meta
-    #' data entry. For example, `DataSet$subjectCount` is read only from the
-    #' meta data entry `Subject count`, so a column `N` must be mapped with
-    #' `addMetaDataColumn("N", "Subject count")`.
+    #' are not listed here.
+    #' Read-only; use `addGroupingColumn()` and
+    #' `removeGroupingColumn()` to add or remove groupings.
     groupingColumns = function(value) {
       if (missing(value)) {
         # .NET also returns the columns that are mapped to a meta data entry
@@ -288,11 +287,10 @@ DataImporterConfiguration <- R6::R6Class(
       private$.throwPropertyIsReadonly("groupingColumns")
     },
 
-    #' @field metaDataColumns Columns that are mapped to a meta data entry of
+    #' @field metaDataColumns Column names that  are mapped to a meta data entry of
     #' observed data, as a named character vector. The names are the meta data
     #' entries and the values are the column names, e.g.
-    #' `c("Subject count" = "N")`. These columns are not listed in
-    #' `groupingColumns`. Read-only; use `addMetaDataColumn()` and
+    #' `c("Subject count" = "N")`. Read-only; use `addMetaDataColumn()` and
     #' `removeMetaDataColumn()` to change the mapping.
     metaDataColumns = function(value) {
       if (missing(value)) {
@@ -387,8 +385,7 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Add a column for grouping the data sets. Nothing happens if the column
-    #' is already a grouping column or is mapped to a meta data entry.
+    #' Add a column for grouping the data sets.
     #' @param column Name of the column
     addGroupingColumn = function(column) {
       validateIsString(column)
@@ -397,9 +394,7 @@ DataImporterConfiguration <- R6::R6Class(
     },
 
     #' @description
-    #' Remove a column for grouping the data sets. Nothing happens if the
-    #' column is not in `groupingColumns`. To remove a column that is mapped to
-    #' a meta data entry, use `removeMetaDataColumn()`.
+    #' Remove a column for grouping the data sets.
     #' @param column Name of the column
     removeGroupingColumn = function(column) {
       validateIsString(column)
@@ -418,12 +413,7 @@ DataImporterConfiguration <- R6::R6Class(
     #' imported data sets, and the data sets are grouped by this column. For
     #' example, `addMetaDataColumn("N", "Subject count")` reads the number of
     #' subjects of aggregated data (`DataSet$subjectCount`) from the column
-    #' `N`. A column that was mapped to the same meta data entry before is no
-    #' longer used. If `column` is already a grouping column or is mapped to
-    #' another meta data entry, it is now mapped only to `metaDataName`, and
-    #' its placeholder in `namingPattern`, e.g. `{N}`, is replaced by
-    #' `{metaDataName}`, e.g. `{Subject count}` (or removed if the naming
-    #' pattern already contains `{metaDataName}`).
+    #' `N`.
     #' @param column Name of the column
     #' @param metaDataName Name of the meta data entry. One of `"Species"`,
     #' `"Organ"`, `"Compartment"`, `"Molecule"`, `"Molecular Weight"`,
@@ -445,11 +435,9 @@ DataImporterConfiguration <- R6::R6Class(
 
     #' @description
     #' Remove the column that is mapped to a meta data entry. The column is no
-    #' longer used for grouping the data sets. Nothing happens if no column is
-    #' mapped to this meta data entry.
+    #' longer used for grouping the data sets.
     #' @param metaDataName Name of the meta data entry, e.g. `"Subject count"`.
-    #' The same values as in `addMetaDataColumn()` are accepted. Other values
-    #' give an error.
+    #' The same values as in `addMetaDataColumn()` are accepted.
     removeMetaDataColumn = function(metaDataName) {
       private$.validateMetaDataName(metaDataName)
       private$.dataImporterTask$call("RemoveMetaDataColumn", self, metaDataName)
