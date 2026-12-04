@@ -917,6 +917,58 @@ test_that("the original row order is preserved with alternating error types", {
   expect_equal(dfErrorOrderConvert$yErrorUnit, c("%", "", "%", ""))
 })
 
+test_that("a `.rowId` column of the data is kept and does not define the row order", {
+  dfRowId <- dplyr::tibble(
+    dataType = c("simulated", "observed", "simulated", "observed"),
+    xValues = 1:4,
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 1, 1, 1),
+    yUnit = c("µmol/l", "mg/l", "µmol/l", "mg/l"),
+    yDimension = c(
+      "Concentration (molar)",
+      "Concentration (mass)",
+      "Concentration (molar)",
+      "Concentration (mass)"
+    ),
+    molWeight = 10,
+    # columns of the caller with the name of the internal row order column and
+    # with the first alternative name
+    .rowId = c(4, 3, 2, 1),
+    .rowId1 = c("d", "c", "b", "a")
+  )
+
+  dfRowIdConvert <- .unitConverter(dfRowId, yUnit = "mg/l")
+
+  expect_equal(dfRowIdConvert$dataType, dfRowId$dataType)
+  # 1 µmol/l with 10 g/mol = 0.01 mg/l
+  expect_equal(dfRowIdConvert$yValues, c(0.01, 1, 0.01, 1))
+  expect_equal(names(dfRowIdConvert), names(dfRowId))
+  expect_equal(dfRowIdConvert$.rowId, dfRowId$.rowId)
+  expect_equal(dfRowIdConvert$.rowId1, dfRowId$.rowId1)
+})
+
+test_that("a `.rowId` column of the data is kept when no conversion is needed", {
+  dfRowIdFast <- dplyr::tibble(
+    dataType = c("simulated", "observed", "simulated"),
+    xValues = 1:3,
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 2, 3),
+    yUnit = "mg/l",
+    yDimension = "Concentration (mass)",
+    molWeight = 10,
+    .rowId = c(3, 1, 2)
+  )
+
+  dfRowIdFastConvert <- .unitConverter(dfRowIdFast, yUnit = "mg/l")
+
+  expect_equal(dfRowIdFastConvert$dataType, dfRowIdFast$dataType)
+  expect_equal(dfRowIdFastConvert$yValues, dfRowIdFast$yValues)
+  expect_equal(names(dfRowIdFastConvert), names(dfRowIdFast))
+  expect_equal(dfRowIdFastConvert$.rowId, dfRowIdFast$.rowId)
+})
+
 # .convertPairableDataToUnits -------------------
 
 test_that("only the pairable datasets are converted", {

@@ -764,26 +764,34 @@ ospUnits <- NULL
 #' units can be converted into each other via the molecular weight, so they
 #' share one target unit.
 #'
-#' A temporary column `.rowId` records the original row order so that
-#' `.convertUnitsToSelection()` can restore it after converting the parts.
+#' A temporary column records the original row order so that
+#' `.convertUnitsToSelection()` can restore it after converting the parts. Its
+#' name does not collide with a column of the data (e.g. a `.rowId` of the
+#' caller), which is kept unchanged; the name is returned as the attribute
+#' `rowIdColumn` of the result.
 #'
 #' @param data A data frame (or a tibble) from `DataCombined$toDataFrame()`.
 #'
-#' @return A list of data tables, one per (merged) y dimension.
+#' @return A list of data tables, one per (merged) y dimension, with the
+#'   attribute `rowIdColumn` naming the temporary column.
 #'
 #' @keywords internal
 #' @noRd
 .splitDataByYDimension <- function(data) {
   # `as.data.table()` does not copy a data.table input; copy it so that adding
-  # the `.rowId` column below never modifies the object of the caller.
+  # the temporary column below never modifies the object of the caller.
   data <- if (data.table::is.data.table(data)) {
     data.table::copy(data)
   } else {
     data.table::as.data.table(data)
   }
-  if (!".rowId" %in% names(data)) {
-    data[, .rowId := .I]
+  rowIdColumn <- ".rowId"
+  suffix <- 0L
+  while (rowIdColumn %in% names(data)) {
+    suffix <- suffix + 1L
+    rowIdColumn <- paste0(".rowId", suffix)
   }
+  data[, (rowIdColumn) := .I]
 
   dataByDimension <- split(data, by = "yDimension")
 
@@ -795,6 +803,7 @@ ospUnits <- NULL
     )
     dataByDimension[[dimensionsToMerge[2]]] <- NULL
   }
+  attr(dataByDimension, "rowIdColumn") <- rowIdColumn
 
   return(dataByDimension)
 }
@@ -972,6 +981,7 @@ ospUnits <- NULL
   xTargetUnit <- xUnit %||% .extractMostFrequentUnit(data, "xUnit")
 
   dataByDimension <- .splitDataByYDimension(data)
+  rowIdColumn <- attr(dataByDimension, "rowIdColumn")
 
   # Raise an error when there are more y dimensions left than allowed
   if (
@@ -990,7 +1000,10 @@ ospUnits <- NULL
     names(dataByDimension)[names(dataByDimension) %in% dimensionsToMerge],
     names(dataByDimension)[!names(dataByDimension) %in% dimensionsToMerge]
   )
+  # Subsetting a list drops its attributes, so set the name of the row order
+  # column again for `.convertUnitsToSelection()`.
   dataByDimension <- dataByDimension[orderedDimNames]
+  attr(dataByDimension, "rowIdColumn") <- rowIdColumn
 
   yTargetUnits <- vapply(
     dataByDimension,
@@ -1056,8 +1069,10 @@ ospUnits <- NULL
   maxAllowedYDimensions = NULL
 ) {
   dataByDimension <- unitSelection$dataByDimension
+  rowIdColumn <- attr(dataByDimension, "rowIdColumn")
   if (!is.null(data)) {
     dataByDimension <- .splitDataByYDimension(data)
+    rowIdColumn <- attr(dataByDimension, "rowIdColumn")
     # The concentration dimensions are merged whenever both are present, so a
     # subset may contain only one of them while the selection has the merged
     # group. Use the dimension names of the selection so that its units apply.
@@ -1128,9 +1143,11 @@ ospUnits <- NULL
 
   result <- rbindlist(convertedData)
 
-  # Restore the original row order of the data.
-  if (".rowId" %in% names(result)) {
-    result <- result[order(.rowId)][, .rowId := NULL]
+  # Restore the original row order of the data and remove only the temporary
+  # column of the split; a column of the data with a similar name is kept.
+  if (!is.null(rowIdColumn) && rowIdColumn %in% names(result)) {
+    result <- result[order(result[[rowIdColumn]])]
+    result[, (rowIdColumn) := NULL]
   }
 
   return(result)
