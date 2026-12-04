@@ -230,7 +230,11 @@ plotTimeProfile <- function(
   additionalArgs <- list(...)
 
   if (is.null(metaData)) {
-    metaData <- .constructMetDataForTimeProfile(plotData, nYunit = 2)
+    metaData <- .constructMetDataForTimeProfile(
+      plotData,
+      nYunit = 2,
+      axisUnits = list(yUnit, y2Unit)
+    )
   }
 
   # get Mappings for simulated and observed data
@@ -1097,6 +1101,7 @@ plotQuantileQuantilePlot <- function(
 #'   - `yDimension`: (optional) The dimension of the y values, if already
 #'     specified.
 #' @param nYunit Maximal number of different y-units that the plot can handle.
+#' @param axisUnits Optional list of requested primary and secondary units.
 #'
 #' @return A list containing metadata with the following structure:
 #'   - `xValues`: A list with `dimension` and `unit` for the x-axis.
@@ -1105,7 +1110,7 @@ plotQuantileQuantilePlot <- function(
 #'     y-axis if applicable.
 #' @keywords internal
 #' @noRd
-.constructMetDataForTimeProfile <- function(plotData, nYunit = 1) {
+.constructMetDataForTimeProfile <- function(plotData, nYunit = 1, axisUnits = NULL) {
   xUnit <- unique(plotData$xUnit)
   if (length(xUnit) > 1) {
     stop(messages$plotUnitConsistency())
@@ -1119,8 +1124,18 @@ plotQuantileQuantilePlot <- function(
   if (length(yUnit) > nYunit) {
     stop(messages$plotUnitConsistency())
   }
+  if (!is.null(axisUnits) && length(yUnit) == 2) {
+    yUnit <- unname(.selectUnitsForConversion(plotData)$yUnits)
+    primaryIndex <- match(axisUnits[[1]], yUnit)
+    secondaryIndex <- match(axisUnits[[2]], yUnit)
+    if (length(primaryIndex) > 0 && !is.na(primaryIndex)) {
+      yUnit <- c(yUnit[primaryIndex], yUnit[-primaryIndex])
+    } else if (length(secondaryIndex) > 0 && !is.na(secondaryIndex)) {
+      yUnit <- c(yUnit[-secondaryIndex], yUnit[secondaryIndex])
+    }
+  }
   if ("yDimension" %in% names(plotData)) {
-    yDimension <- unique(plotData$yDimension)
+    yDimension <- plotData$yDimension[match(yUnit, plotData$yUnit)]
   } else {
     yDimension <- unlist(lapply(yUnit, function(yUnit) {
       ospsuite::getDimensionForUnit(yUnit)
