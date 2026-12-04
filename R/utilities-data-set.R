@@ -105,7 +105,7 @@ dataSetToDataFrame <- function(dataSets) {
       dataSets,
       function(dataSet) {
         # Get the property only once, as getting it can be expensive (values
-        # are read from .NET, `subjectCount` is parsed from the meta data)
+        # and `subjectCount` are read from .NET)
         value <- dataSet[[property]]
         if (!is.null(metaDataName)) {
           value <- value[[metaDataName]]
@@ -203,11 +203,13 @@ dataSetToTibble <- function(dataSets, names = NULL) {
 #' @details Load observed data from an excel file using an importer configuration
 #'
 #' The values of all grouping columns of the configuration are added to the
-#' meta data of the loaded data sets. To read the number of subjects of
-#' aggregated data into `DataSet$subjectCount`, add a column `subjectCount`
-#' with one positive whole number per data set to the Excel file and add it as
-#' a grouping column, e.g. with
-#' `importerConfiguration$addGroupingColumn("subjectCount")`.
+#' meta data of the loaded data sets.
+#'
+#' To read the number of subjects of aggregated data, the excel sheet must have a column
+#' `Subject count`.
+#'
+#' A grouping column `OutputPath` fills `DataSet$outputPath`, the path of the
+#' simulation output that each data set belongs to.
 #'
 #' @param xlsFilePath Path to the excel file with the data
 #' @param importerConfigurationOrPath An object of type `DataImporterConfiguration` that is valid
@@ -304,14 +306,15 @@ loadDataSetsFromExcel <- function(
 
   # Determine which sheets to use and whether to import all
   # Priority: importAllSheets > sheets parameter > configuration sheets
-  originalSheets <- NULL
   if (importAllSheets) {
     # If importAllSheets is TRUE, import all sheets
     shouldImportAll <- TRUE
   } else if (!is.null(sheets)) {
     # If sheets parameter is provided, use it and override configuration
-    # Store original sheets from configuration to restore later
+    # Store original sheets from configuration and restore them on exit, also
+    # when the import fails
     originalSheets <- importerConfiguration$sheets
+    on.exit(importerConfiguration$sheets <- originalSheets, add = TRUE)
     importerConfiguration$sheets <- sheets
     shouldImportAll <- FALSE
   } else {
@@ -328,11 +331,6 @@ loadDataSetsFromExcel <- function(
     importerConfiguration,
     xlsFilePath
   )
-
-  # Restore original sheets if they were overridden
-  if (!is.null(originalSheets)) {
-    importerConfiguration$sheets <- originalSheets
-  }
 
   dataSets <- lapply(dataRepositories, function(x) {
     repository <- DataRepository$new(x)
@@ -353,7 +351,10 @@ loadDataSetsFromExcel <- function(
 #' Any columns beyond the standard columns (`name`, `xValues`, `yValues`,
 #' `yErrorValues`, `xDimension`, `xUnit`, `yDimension`, `yUnit`, `yErrorType`,
 #' `yErrorUnit`, `molWeight`, `lloq`, `subjectCount`) will be added as meta
-#' data.
+#' data. A column `OutputPath` (as returned by [dataSetToDataFrame()]) or
+#' `outputPath` fills `DataSet$outputPath`. Numbers in these columns are
+#' converted to text. If both columns hold a path for a data set, `OutputPath`
+#' is used. Because of this, a column `outputPath` is never added as meta data.
 #'
 #' @param data A `data.frame` with at minimum the columns `name`, `xValues`,
 #'   and `yValues`. Optional standard columns: `yErrorValues`, `xDimension`,
@@ -393,7 +394,8 @@ dataSetsFromDataFrame <- function(data) {
     "yErrorUnit",
     "molWeight",
     "lloq",
-    "subjectCount"
+    "subjectCount",
+    .outputPathColumns
   )
 
   # Columns that are treated as meta data
@@ -409,8 +411,15 @@ dataSetsFromDataFrame <- function(data) {
 
   dataSets <- lapply(dataSetNames, function(dsName) {
     subset <- data[data$name == dsName, ]
-    .getSingleNonNaValue <- function(columnName) {
-      vals <- unique(subset[[columnName]])
+    # With `outputPath = TRUE`, the values are converted to text and blank
+    # paths are ignored like missing values
+    .getSingleNonNaValue <- function(columnName, outputPath = FALSE) {
+      vals <- subset[[columnName]]
+      if (outputPath) {
+        vals <- .outputPathAsText(vals)
+        vals <- vals[!is.na(vals) & !.isBlankOutputPath(vals)]
+      }
+      vals <- unique(vals)
       vals <- vals[!is.na(vals)]
       if (length(vals) > 1) {
         stop(
@@ -495,6 +504,18 @@ dataSetsFromDataFrame <- function(data) {
       if (!is.null(val)) ds$subjectCount <- val
     }
 
+    # Set output path. The column `OutputPath`, as returned by
+    # `dataSetToDataFrame()`, is used first. The column `outputPath` is read
+    # only if `OutputPath` holds no path for this data set, so conflicting
+    # values in a column that is not used do not cause an error.
+    for (col in intersect(.outputPathColumns, names(data))) {
+      val <- .getSingleNonNaValue(col, outputPath = TRUE)
+      if (!is.null(val)) {
+        ds$outputPath <- val
+        break
+      }
+    }
+
     # Add meta data from extra columns
     for (col in metaDataCols) {
       val <- .getSingleNonNaValue(col)
@@ -508,8 +529,55 @@ dataSetsFromDataFrame <- function(data) {
   return(dataSets)
 }
 
-# Name of the meta data entry that stores `DataSet$subjectCount`
-.subjectCountMetaDataName <- "subjectCount"
+# Name of the meta data entry that stores `DataSet$subjectCount`. This is the
+# standard meta data entry of observed data in OSPSuite.Core
+# (`Constants.ObservedData.SUBJECT_COUNT`), shown in PK-Sim and MoBi.
+.subjectCountMetaDataName <- "Subject count"
+
+# Name of the meta data entry that stores `DataSet$outputPath`. PK-Sim and
+# MoBi use this entry to map observed data to a simulation output.
+.outputPathMetaDataName <- "OutputPath"
+
+# Columns of `dataSetsFromDataFrame()` that fill `DataSet$outputPath`, in the
+# order in which they are used
+.outputPathColumns <- c(.outputPathMetaDataName, "outputPath")
+
+#' Convert output paths to text
+#'
+#' Factors are used by their labels. Numbers are written without scientific
+#' notation, e.g. `100000` as `"100000"` and not as `"1e+05"`, so that they can
+#' match an output path. Missing values stay missing.
+#'
+#' @param value Vector of output paths.
+#' @return A character vector of the same length.
+#' @keywords internal
+#' @noRd
+.outputPathAsText <- function(value) {
+  if (is.numeric(value)) {
+    text <- vapply(
+      value,
+      \(x) format(x, scientific = FALSE, trim = TRUE, digits = 15),
+      character(1)
+    )
+    text[is.na(value)] <- NA_character_
+    return(unname(text))
+  }
+  as.character(value)
+}
+
+#' Check if an output path is blank
+#'
+#' PK-Sim and MoBi treat an `OutputPath` entry that is empty or contains only
+#' white space as not set (`string.IsNullOrWhiteSpace()` in .NET). Unicode
+#' white space such as a non-breaking space counts as white space, too.
+#'
+#' @param value Character vector of output paths.
+#' @return A logical vector, `TRUE` where the path is blank.
+#' @keywords internal
+#' @noRd
+.isBlankOutputPath <- function(value) {
+  !nzchar(trimws(value, whitespace = "[\\h\\v]"))
+}
 
 #' Check if a value is a valid number of subjects
 #'
@@ -559,29 +627,37 @@ dataSetsFromDataFrame <- function(data) {
   as.numeric(value)
 }
 
-#' Convert the stored meta data entry to the number of subjects
+#' Read the number of subjects of a data repository through .NET
 #'
-#' @param value Value of the meta data entry `subjectCount`, or `NULL` if the
-#'   data set has no such entry. Usually a string, but can be numeric for data
-#'   sets loaded from PKML.
+#' @param dataRepository The `DataRepository` of a `DataSet`.
 #' @param dataSetName Name of the data set, used in the warning.
 #'
-#' @return The number of subjects as integer, or `NULL` if `value` is `NULL`
-#'   or not a positive whole number. A warning is shown in the latter case.
+#' @return The number of subjects as integer, or `NULL` if the data set has no
+#'   or an empty meta data entry "Subject count". If the stored entry is not a
+#'   positive whole number, e.g. because it was added with
+#'   `DataRepository$addMetaData()`, a warning is shown and `NULL` is returned.
 #'
 #' @keywords internal
 #' @noRd
-.subjectCountFromMetaData <- function(value, dataSetName) {
-  if (is.null(value)) {
-    return(NULL)
-  }
-  count <- .parseSubjectCount(value)
-  if (is.na(count)) {
-    warning(
-      messages$warningInvalidSubjectCount(dataSetName, value),
-      call. = FALSE
-    )
-    return(NULL)
-  }
-  as.integer(count)
+.subjectCountFromDataRepository <- function(dataRepository, dataSetName) {
+  # .NET returns `NULL` for a missing or empty entry, so the meta data is only
+  # read for the warning
+  dataRepositoryTask <- .getCoreTaskFromCache("DataRepositoryTask")
+  tryCatch(
+    dataRepositoryTask$call("GetSubjectCount", dataRepository),
+    error = function(e) {
+      # .NET throws an `OSPSuiteException` only for an invalid stored value
+      if (!grepl("OSPSuiteException", conditionMessage(e), fixed = TRUE)) {
+        stop(e)
+      }
+      warning(
+        messages$warningInvalidSubjectCount(
+          dataSetName,
+          dataRepository$metaData[[.subjectCountMetaDataName]]
+        ),
+        call. = FALSE
+      )
+      NULL
+    }
+  )
 }

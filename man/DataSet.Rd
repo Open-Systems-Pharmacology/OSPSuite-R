@@ -8,9 +8,6 @@
 A class for storage of numerical x- and y-value pairs and
 optional error for y-values.
 }
-\section{Super classes}{
-\code{\link[rSharp:NetObject]{rSharp::NetObject}} -> \code{\link[ospsuite:DotNetWrapper]{DotNetWrapper}} -> \code{DataSet}
-}
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
@@ -56,8 +53,15 @@ Value in yUnit associated with the yValues}
 
     \item{\code{subjectCount}}{Number of subjects from which the y values and the
 error values are calculated, e.g. for aggregated data reported as mean
-and standard deviation. One positive whole number, or \code{NULL} if not
-set. Set it to \code{NULL} or \code{NA} to remove it.}
+and standard deviation. \code{NULL} if not, set it to \code{NULL} or \code{NA} to remove it.}
+
+    \item{\code{outputPath}}{Path of the simulation output that the observed data
+belongs to, e.g. \code{"Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"}, or \code{NULL} if not set. It is stored as the
+meta data entry \code{OutputPath}. When the data set is used in PK-Sim or
+MoBi version 13 or later, it is mapped automatically to the output with
+exactly this path. The path must match exactly, including upper and
+lower case. Set it to \code{NULL}, \code{NA}, or \code{""} to remove it. A path of
+only spaces is treated as not set.}
 
     \item{\code{metaData}}{Returns a named list of meta data defined for the data set.}
   }
@@ -73,22 +77,6 @@ set. Set it to \code{NULL} or \code{NA} to remove it.}
     \item \href{#method-DataSet-print}{\code{DataSet$print()}}
   }
 }
-\if{html}{\out{<details><summary>Inherited methods</summary>
-<ul>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id=".printClass"><a href='../../rSharp/html/NetObject.html#method-NetObject-.printClass'><code>rSharp::NetObject$.printClass()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id=".printLine"><a href='../../rSharp/html/NetObject.html#method-NetObject-.printLine'><code>rSharp::NetObject$.printLine()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="call"><a href='../../rSharp/html/NetObject.html#method-NetObject-call'><code>rSharp::NetObject$call()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="get"><a href='../../rSharp/html/NetObject.html#method-NetObject-get'><code>rSharp::NetObject$get()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getFields"><a href='../../rSharp/html/NetObject.html#method-NetObject-getFields'><code>rSharp::NetObject$getFields()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getMemberSignature"><a href='../../rSharp/html/NetObject.html#method-NetObject-getMemberSignature'><code>rSharp::NetObject$getMemberSignature()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getMethods"><a href='../../rSharp/html/NetObject.html#method-NetObject-getMethods'><code>rSharp::NetObject$getMethods()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getProperties"><a href='../../rSharp/html/NetObject.html#method-NetObject-getProperties'><code>rSharp::NetObject$getProperties()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getStaticFields"><a href='../../rSharp/html/NetObject.html#method-NetObject-getStaticFields'><code>rSharp::NetObject$getStaticFields()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getStaticMethods"><a href='../../rSharp/html/NetObject.html#method-NetObject-getStaticMethods'><code>rSharp::NetObject$getStaticMethods()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="getStaticProperties"><a href='../../rSharp/html/NetObject.html#method-NetObject-getStaticProperties'><code>rSharp::NetObject$getStaticProperties()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="rSharp" data-topic="NetObject" data-id="set"><a href='../../rSharp/html/NetObject.html#method-NetObject-set'><code>rSharp::NetObject$set()</code></a></span></li>
-</ul>
-</details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DataSet-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-DataSet-initialize}{}}}

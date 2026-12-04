@@ -36,6 +36,21 @@ test_that("it can create a new data set from scratch", {
   expect_identical(dataSet$yValues, numeric())
 })
 
+test_that("a data set does not inherit the methods of a .NET object", {
+  dataSet <- DataSet$new(name = "Data")
+  expect_false(inherits(dataSet, "NetObject"))
+  expect_null(dataSet$getStaticMethods)
+})
+
+test_that("it cannot change the data repository of a data set", {
+  dataSet <- DataSet$new(name = "Data")
+  expect_error(
+    dataSet$dataRepository <- DataRepository$new(),
+    messages$errorPropertyReadOnly("dataRepository"),
+    fixed = TRUE
+  )
+})
+
 test_that("it can set the name of the data set", {
   dataSet <- DataSet$new(name = dataSetName)
   dataSet$name <- "TOTO"
@@ -438,7 +453,7 @@ test_that("it can set subjectCount and stores it as meta data", {
   dataSet <- DataSet$new(name = dataSetName)
   dataSet$subjectCount <- 12
   expect_identical(dataSet$subjectCount, 12L)
-  expect_identical(dataSet$metaData[["subjectCount"]], "12")
+  expect_identical(dataSet$metaData[["Subject count"]], "12")
 })
 
 test_that("it removes subjectCount when set to NULL or NA", {
@@ -446,12 +461,12 @@ test_that("it removes subjectCount when set to NULL or NA", {
   dataSet$subjectCount <- 12
   dataSet$subjectCount <- NULL
   expect_null(dataSet$subjectCount)
-  expect_null(dataSet$metaData[["subjectCount"]])
+  expect_null(dataSet$metaData[["Subject count"]])
 
   dataSet$subjectCount <- 12
   dataSet$subjectCount <- NA
   expect_null(dataSet$subjectCount)
-  expect_null(dataSet$metaData[["subjectCount"]])
+  expect_null(dataSet$metaData[["Subject count"]])
 })
 
 test_that("it throws an error for a subjectCount that is not one positive whole number", {
@@ -487,7 +502,7 @@ test_that("subjectCount does not accept text that is not only digits", {
 
 test_that("subjectCount is NULL with a warning for a stored entry in scientific notation", {
   dataSet <- DataSet$new(name = dataSetName)
-  dataSet$dataRepository$addMetaData("subjectCount", "1e1")
+  dataSet$dataRepository$addMetaData("Subject count", "1e1")
   expect_warning(
     subjectCount <- dataSet$subjectCount,
     regexp = "not a positive whole number"
@@ -523,44 +538,77 @@ test_that("subjectCount accepts a whole number given as text", {
   expect_identical(dataSet$subjectCount, 12L)
 })
 
-test_that("addMetaData with the name subjectCount sets subjectCount", {
+test_that("addMetaData with the name Subject count sets subjectCount", {
   dataSet <- DataSet$new(name = dataSetName)
-  dataSet$addMetaData("subjectCount", "24")
+  dataSet$addMetaData("Subject count", "24")
   expect_identical(dataSet$subjectCount, 24L)
 })
 
-test_that("addMetaData with the name subjectCount needs text, like all other entries", {
+test_that("addMetaData with the name Subject count needs text, like all other entries", {
   dataSet <- DataSet$new(name = dataSetName)
   dataSet$subjectCount <- 12
   expect_error(
-    dataSet$addMetaData("subjectCount", 18),
+    dataSet$addMetaData("Subject count", 18),
     regexp = "is of type <numeric>, but expected <character>"
   )
   # A missing value does not remove the entry
   expect_snapshot(
     error = TRUE,
-    dataSet$addMetaData("subjectCount", NA_character_)
+    dataSet$addMetaData("Subject count", NA_character_)
   )
   expect_identical(dataSet$subjectCount, 12L)
 })
 
-test_that("addMetaData with the name subjectCount throws an error for an invalid value", {
+test_that("addMetaData with the name Subject count throws an error for an invalid value", {
   dataSet <- DataSet$new(name = dataSetName)
-  expect_snapshot(error = TRUE, dataSet$addMetaData("subjectCount", "n=24"))
-  expect_null(dataSet$metaData[["subjectCount"]])
+  expect_snapshot(error = TRUE, dataSet$addMetaData("Subject count", "n=24"))
+  expect_null(dataSet$metaData[["Subject count"]])
 })
 
 test_that("subjectCount is NULL with a warning when the stored meta data entry is not a whole number", {
   dataSet <- DataSet$new(name = dataSetName)
   # Entry written without validation, e.g. by PK-Sim or by the Excel import
-  dataSet$dataRepository$addMetaData("subjectCount", "n=24")
+  dataSet$dataRepository$addMetaData("Subject count", "n=24")
   expect_snapshot(subjectCount <- dataSet$subjectCount)
   expect_null(subjectCount)
 })
 
-test_that("subjectCount is read from a numeric meta data entry", {
-  # Meta data loaded from a PKML file can be numeric instead of text
-  expect_identical(.subjectCountFromMetaData(6, dataSetName), 6L)
+test_that("subjectCount is NULL without a warning for an empty stored entry", {
+  dataSet <- DataSet$new(name = dataSetName)
+  # PK-Sim and MoBi store an empty value when the subject count is cleared
+  dataSet$dataRepository$addMetaData("Subject count", "")
+  expect_no_warning(subjectCount <- dataSet$subjectCount)
+  expect_null(subjectCount)
+})
+
+test_that("subjectCount set in R is the subject count of the .NET data repository", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$subjectCount <- 12
+  dataRepositoryTask <- .getCoreTaskFromCache("DataRepositoryTask")
+  expect_identical(
+    dataRepositoryTask$call("GetSubjectCount", dataSet$dataRepository),
+    12L
+  )
+})
+
+test_that("subjectCount set after reading the meta data is shown in subjectCount and metaData", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$addMetaData("Study", "Study 1")
+  # Reading the meta data, e.g. by printing the data set, keeps a copy in R
+  dataSet$metaData
+  dataSet$subjectCount <- 12
+  expect_identical(dataSet$subjectCount, 12L)
+  expect_identical(
+    dataSet$metaData,
+    list(Study = "Study 1", `Subject count` = "12")
+  )
+})
+
+test_that("a meta data entry named subjectCount is ordinary meta data", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$addMetaData("subjectCount", "n=24")
+  expect_identical(dataSet$metaData[["subjectCount"]], "n=24")
+  expect_null(dataSet$subjectCount)
 })
 
 test_that("subjectCount is kept when saving the data set to PKML and loading it", {
@@ -581,5 +629,107 @@ test_that("print shows subjectCount once, not again as meta data", {
     dataRepository = .loadDataRepositoryFromPKML(obsDataFile)
   )
   dataSet$subjectCount <- 15
+  expect_snapshot(print(dataSet))
+})
+
+# outputPath
+
+outputPath <- "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+
+test_that("outputPath is NULL when not set", {
+  dataSet <- DataSet$new(name = dataSetName)
+  expect_null(dataSet$outputPath)
+})
+
+test_that("it can set outputPath and stores it as meta data OutputPath", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$outputPath <- outputPath
+  expect_identical(dataSet$outputPath, outputPath)
+  expect_identical(dataSet$metaData[["OutputPath"]], outputPath)
+})
+
+test_that("outputPath returns the value of an OutputPath meta data entry", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$addMetaData("OutputPath", outputPath)
+  expect_identical(dataSet$outputPath, outputPath)
+})
+
+test_that("it removes outputPath when set to NULL, NA, or an empty string", {
+  dataSet <- DataSet$new(name = dataSetName)
+  # "\u00a0" is a non-breaking space, which PK-Sim and MoBi treat as blank
+  for (value in list(NULL, NA, NA_character_, "", "   ", "\u00a0", "\t")) {
+    dataSet$outputPath <- outputPath
+    dataSet$outputPath <- value
+    expect_null(dataSet$outputPath)
+    expect_null(dataSet$metaData[["OutputPath"]])
+  }
+})
+
+test_that("addMetaData with the name OutputPath stores a blank value as given", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$addMetaData("OutputPath", outputPath)
+  dataSet$addMetaData("OutputPath", "   ")
+  expect_identical(dataSet$metaData[["OutputPath"]], "   ")
+  expect_null(dataSet$outputPath)
+})
+
+test_that("addMetaData with the name OutputPath does not remove the entry for a missing value", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$addMetaData("OutputPath", outputPath)
+  expect_snapshot(error = TRUE, dataSet$addMetaData("OutputPath", NA))
+  expect_snapshot(error = TRUE, dataSet$addMetaData("OutputPath", NULL))
+  expect_identical(dataSet$outputPath, outputPath)
+})
+
+test_that("outputPath accepts a factor and uses its label", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$outputPath <- factor(outputPath)
+  expect_identical(dataSet$outputPath, outputPath)
+})
+
+test_that("outputPath is NULL for a stored OutputPath entry that is empty or only spaces", {
+  dataSet <- DataSet$new(name = dataSetName)
+  # Entries like these can come from a PKML file or from PK-Sim or MoBi
+  dataSet$dataRepository$addMetaData("OutputPath", "")
+  expect_null(dataSet$outputPath)
+  dataSet$dataRepository$addMetaData("OutputPath", "  ")
+  expect_null(dataSet$outputPath)
+})
+
+test_that("it throws an error for an outputPath that is not one string", {
+  dataSet <- DataSet$new(name = dataSetName)
+  expect_snapshot(error = TRUE, dataSet$outputPath <- 1)
+  expect_snapshot(error = TRUE, dataSet$outputPath <- c("A|B", "C|D"))
+  expect_snapshot(error = TRUE, dataSet$addMetaData("OutputPath", 1))
+  expect_null(dataSet$outputPath)
+})
+
+test_that("outputPath is kept when saving the data set to PKML and loading it", {
+  dataSet <- DataSet$new(
+    dataRepository = .loadDataRepositoryFromPKML(obsDataFile)
+  )
+  dataSet$outputPath <- outputPath
+  filePath <- withr::local_tempfile(fileext = ".pkml")
+
+  saveDataSetToPKML(dataSet = dataSet, filePath = filePath)
+  loadedDataSet <- loadDataSetFromPKML(filePath)
+
+  expect_identical(loadedDataSet$outputPath, outputPath)
+})
+
+test_that("print shows outputPath once if set, not again as meta data", {
+  dataSet <- DataSet$new(
+    dataRepository = .loadDataRepositoryFromPKML(obsDataFile)
+  )
+  dataSet$outputPath <- outputPath
+  expect_snapshot(print(dataSet))
+})
+
+test_that("print shows an OutputPath entry that is not set as meta data", {
+  dataSet <- DataSet$new(
+    dataRepository = .loadDataRepositoryFromPKML(obsDataFile)
+  )
+  # An entry of only spaces is not an output path, but it is not hidden
+  dataSet$dataRepository$addMetaData("OutputPath", "  ")
   expect_snapshot(print(dataSet))
 })
