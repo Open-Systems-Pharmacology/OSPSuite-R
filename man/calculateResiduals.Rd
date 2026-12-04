@@ -62,8 +62,9 @@ The function performs the following steps to calculate residuals:
 (specified by \code{xUnit} and \code{yUnit} parameters) to ensure consistent
 calculations. The units are selected from all datasets with the same
 internal unit selection that the residual plot functions use, so both
-produce residuals in the same units for the same data. Residuals are only
-meaningful for a single y dimension; if the data contains more than one y
+produce residuals in the same units for the same data; only the pairable
+datasets are converted and checked. Residuals are only meaningful for a
+single y dimension; if the pairable data contains more than one y
 dimension (after merging the concentration dimensions \code{Concentration (mass)} and \code{Concentration (molar)}), an error is raised.
 \item \strong{Data Validation and Pairing}: For each group in the data, the function
 pairs observed datasets with simulated datasets. Any unpaired datasets

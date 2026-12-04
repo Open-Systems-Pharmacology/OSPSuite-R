@@ -776,7 +776,8 @@ plotQuantileQuantilePlot <- function(
       plotData,
       maxAllowedYDimensions = 1,
       xUnit = xUnit,
-      yUnit = yUnit
+      yUnit = yUnit,
+      removeUnpairableFirst = TRUE
     )
 
     plotData <- .calculateResidualsForPlot(
@@ -866,15 +867,12 @@ plotQuantileQuantilePlot <- function(
 #' a common unit, enabling plotting of data from different sources with
 #' different unit specifications.
 #'
-#' @details ## Unit Selection The target unit is determined by the most
-#'   frequently occurring unit in the data, prioritizing observed data over
-#'   simulated data. This ensures that observed data (typically the reference)
-#'   dictates the display unit.
-#'
-#'   ## Shared Unit Handling Unit selection and unit conversion are performed
+#' @details ## Unit Selection Unit selection and unit conversion are performed
 #'   by the internal function `.unitConverter()`, which is also used by
 #'   `convertUnits()` and `calculateResiduals()`. This way, all of them produce
-#'   the same units, dimensions and residuals for the same data.
+#'   the same units, dimensions and residuals for the same data; see there for
+#'   how the target units are selected and how the `yDimension` column is
+#'   updated. `xUnit` is validated to be a unit of the `Time` dimension.
 #'
 #'   ## Concentration Dimension Handling `Concentration (mass)` and
 #'   `Concentration (molar)` dimensions are treated as compatible and merged for
@@ -896,10 +894,12 @@ plotQuantileQuantilePlot <- function(
 #'   y-axis. If NULL, the most frequent unit in the data is used.
 #' @param y2Unit A character string specifying the target unit for the secondary
 #'   y-axis. If NULL, the most frequent unit in the data is used.
+#' @param removeUnpairableFirst A logical. If `TRUE`, unpairable datasets are
+#'   removed before the conversion and only the pairable rows are converted
+#'   (used by the residual plots). Defaults to `FALSE`.
 #'
 #' @return A data.table containing the converted units and merged dimensions,
-#'   ordered with concentration dimensions at the top (for primary y-axis
-#'   placement).
+#'   in the original row order of the data.
 #'
 #' @keywords internal
 #' @noRd
@@ -908,14 +908,14 @@ plotQuantileQuantilePlot <- function(
   maxAllowedYDimensions,
   xUnit = NULL,
   yUnit = NULL,
-  y2Unit = NULL
+  y2Unit = NULL,
+  removeUnpairableFirst = FALSE
 ) {
   validateIsOfType(plotData, "data.frame", FALSE)
   if (nrow(plotData) == 0) {
     return(plotData)
   }
   plotData <- setDT(plotData)
-  validateIsInteger(maxAllowedYDimensions, FALSE)
 
   checkmate::assertChoice(
     xUnit,
@@ -927,12 +927,20 @@ plotQuantileQuantilePlot <- function(
   # e.g. a mass unit for molar data with a molecular weight. `toUnit()` raises
   # an error for units that cannot be converted.
 
-  convertedData <- .unitConverter(
-    data = plotData,
-    xUnit = xUnit,
-    yUnits = list(yUnit, y2Unit),
-    maxAllowedYDimensions = maxAllowedYDimensions
-  )
+  if (removeUnpairableFirst) {
+    convertedData <- .convertPairableDataToUnits(
+      data = plotData,
+      xUnit = xUnit,
+      yUnit = yUnit
+    )
+  } else {
+    convertedData <- .unitConverter(
+      data = plotData,
+      xUnit = xUnit,
+      yUnits = list(yUnit, y2Unit),
+      maxAllowedYDimensions = maxAllowedYDimensions
+    )
+  }
 
   return(data.table::setDT(convertedData))
 }

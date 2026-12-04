@@ -4,25 +4,38 @@
 \alias{.unitConverter}
 \title{Convert a data frame to common units}
 \usage{
-.unitConverter(data, xUnit = NULL, yUnit = NULL, yUnits = NULL, maxAllowedYDimensions = NULL)
+.unitConverter(
+  data,
+  xUnit = NULL,
+  yUnit = NULL,
+  yUnits = NULL,
+  maxAllowedYDimensions = NULL
+)
 }
 \arguments{
 \item{data}{A data frame (or a tibble) from \code{DataCombined$toDataFrame()}.}
 
 \item{xUnit, yUnit}{Target units for \code{xValues} and \code{yValues}, respectively.
 If not specified (\code{NULL}), the most frequent unit in the respective column
-is selected, preferring observed data over simulated data. \code{yUnit} applies
-to the first y dimension of the data (concentration dimensions first); the
+is selected, preferring observed data over simulated data. \code{yUnit} is
+applied to the y dimension it belongs to; when it belongs to none of them
+(e.g. a mass unit for molar data, reachable through a conversion), it is
+applied to the first y dimension (concentration dimensions first). The
 remaining y dimensions keep their most frequent unit.}
 
 \item{yUnits}{A list of target units per y dimension, overriding \code{yUnit}.
-Entry \code{i} applies to the \code{i}-th y dimension in display order
-(concentration dimensions first). Used by the plot functions to map
+Each unit is applied to the y dimension it belongs to; when it belongs to
+none of the dimensions of the data (e.g. a mass unit for molar data with
+a molecular weight), it applies to the \code{i}-th y dimension in display
+order (concentration dimensions first). Used by the plot functions to map
 \code{yUnit} to the primary and \code{y2Unit} to the secondary y axis.}
 
 \item{maxAllowedYDimensions}{An integer, the maximum number of y dimensions
 allowed after merging the concentration dimensions, or \code{NULL} for no
 limit.}
+}
+\value{
+A tibble with the data converted to common units.
 }
 \description{
 Selects the target units with \code{.selectUnitsForConversion()} (one per y
@@ -33,9 +46,10 @@ of them produce the same units for the same data.
 
 The dimensions \code{Concentration (mass)} and \code{Concentration (molar)} are merged
 and converted to a single target unit (converting between them requires the
-molecular weight). After a conversion between mass-based and molar
-concentration units, the \code{yDimension} column is updated to the dimension of
-the target unit.
+molecular weight). The \code{yDimension} column is updated only where the
+conversion crossed dimensions: a unit can belong to more than one dimension
+(e.g. \code{day(s)}), so a dimension that supports its target unit keeps its
+name. The rows of the returned tibble are in the order of the input.
 }
 \examples{
 

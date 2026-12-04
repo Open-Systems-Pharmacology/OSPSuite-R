@@ -410,11 +410,32 @@ test_that("calculateResiduals selects the units from all datasets, like the resi
   )
 })
 
-test_that("calculateResiduals errors when the data contains more than one y dimension", {
-  # the concentration dimensions are merged, but the fraction dimension
-  # cannot be converted to a concentration unit
+test_that("calculateResiduals ignores unpaired datasets of another y dimension", {
+  # the fraction simulation of the fixture is unpaired: it must not fail the
+  # conversion or the single-dimension check, only the residuals of the
+  # paired concentration group are computed
+  residuals <- suppressMessages(
+    calculateResiduals(manyObsSimDCWithFraction(), scaling = "lin")
+  )
+
+  expect_identical(unique(residuals$yDimension), "Concentration (mass)")
+  expect_true(all(residuals$group == "Aciclovir PVB"))
+})
+
+test_that("calculateResiduals errors when the pairable data contains more than one y dimension", {
+  # pairing the fraction simulation with an observed fraction dataset leaves
+  # two pairable y dimensions: the concentration dimensions are merged, but
+  # the fraction dimension cannot be converted to a concentration unit
+  fractionObs <- DataSet$new(name = "Fraction observed")
+  fractionObs$setValues(xValues = c(1, 2), yValues = c(0.1, 0.2))
+  fractionObs$xUnit <- "min"
+  fractionObs$yDimension <- ospDimensions$Fraction
+
+  myDCFraction <- manyObsSimDCWithFraction()
+  myDCFraction$addDataSets(fractionObs, groups = "Aciclovir Urine")
+
   expect_error(
-    suppressMessages(calculateResiduals(manyObsSimDCWithFraction(), scaling = "lin")),
+    suppressMessages(calculateResiduals(myDCFraction, scaling = "lin")),
     "too many yDimensions"
   )
 })

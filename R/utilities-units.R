@@ -666,19 +666,24 @@ ospUnits <- NULL
 #'
 #' The dimensions `Concentration (mass)` and `Concentration (molar)` are merged
 #' and converted to a single target unit (converting between them requires the
-#' molecular weight). After a conversion between mass-based and molar
-#' concentration units, the `yDimension` column is updated to the dimension of
-#' the target unit.
+#' molecular weight). The `yDimension` column is updated only where the
+#' conversion crossed dimensions: a unit can belong to more than one dimension
+#' (e.g. `day(s)`), so a dimension that supports its target unit keeps its
+#' name. The rows of the returned tibble are in the order of the input.
 #'
 #' @param data A data frame (or a tibble) from `DataCombined$toDataFrame()`.
 #' @param xUnit,yUnit Target units for `xValues` and `yValues`, respectively.
 #'   If not specified (`NULL`), the most frequent unit in the respective column
-#'   is selected, preferring observed data over simulated data. `yUnit` applies
-#'   to the first y dimension of the data (concentration dimensions first); the
+#'   is selected, preferring observed data over simulated data. `yUnit` is
+#'   applied to the y dimension it belongs to; when it belongs to none of them
+#'   (e.g. a mass unit for molar data, reachable through a conversion), it is
+#'   applied to the first y dimension (concentration dimensions first). The
 #'   remaining y dimensions keep their most frequent unit.
 #' @param yUnits A list of target units per y dimension, overriding `yUnit`.
-#'   Entry `i` applies to the `i`-th y dimension in display order
-#'   (concentration dimensions first). Used by the plot functions to map
+#'   Each unit is applied to the y dimension it belongs to; when it belongs to
+#'   none of the dimensions of the data (e.g. a mass unit for molar data with
+#'   a molecular weight), it applies to the `i`-th y dimension in display
+#'   order (concentration dimensions first). Used by the plot functions to map
 #'   `yUnit` to the primary and `y2Unit` to the secondary y axis.
 #' @param maxAllowedYDimensions An integer, the maximum number of y dimensions
 #'   allowed after merging the concentration dimensions, or `NULL` for no
@@ -726,6 +731,15 @@ ospUnits <- NULL
     return(dplyr::as_tibble(data))
   }
 
+  # `.convertDataToUnits()` groups the rows by `molWeight`; supply a default
+  # when the column is missing (e.g. raw plot data) so that the data is still
+  # converted. An actual conversion between mass and molar units requires a
+  # molecular weight and raises an error in `toUnit()`.
+  molWeightMissing <- !"molWeight" %in% colnames(data)
+  if (molWeightMissing) {
+    data <- dplyr::mutate(data, molWeight = NA_real_)
+  }
+
   unitSelection <- .selectUnitsForConversion(
     data = data,
     xUnit = xUnit,
@@ -733,7 +747,175 @@ ospUnits <- NULL
     maxAllowedYDimensions = maxAllowedYDimensions
   )
 
-  return(dplyr::as_tibble(.convertUnitsToSelection(unitSelection)))
+  convertedData <- .convertUnitsToSelection(unitSelection)
+  if (molWeightMissing) {
+    convertedData <- convertedData[, !"molWeight"]
+  }
+
+  return(dplyr::as_tibble(convertedData))
+}
+
+#' Split a data frame by y dimension
+#'
+#' @description
+#'
+#' Splits the data by `yDimension` and merges the dimensions
+#' `Concentration (mass)` and `Concentration (molar)` into one group: their
+#' units can be converted into each other via the molecular weight, so they
+#' share one target unit.
+#'
+#' A temporary column `.rowId` records the original row order so that
+#' `.convertUnitsToSelection()` can restore it after converting the parts.
+#'
+#' @param data A data frame (or a tibble) from `DataCombined$toDataFrame()`.
+#'
+#' @return A list of data tables, one per (merged) y dimension.
+#'
+#' @keywords internal
+#' @noRd
+.splitDataByYDimension <- function(data) {
+  # `as.data.table()` does not copy a data.table input; copy it so that adding
+  # the `.rowId` column below never modifies the object of the caller.
+  data <- if (data.table::is.data.table(data)) {
+    data.table::copy(data)
+  } else {
+    data.table::as.data.table(data)
+  }
+  if (!".rowId" %in% names(data)) {
+    data[, .rowId := .I]
+  }
+
+  dataByDimension <- split(data, by = "yDimension")
+
+  dimensionsToMerge <- c("Concentration (mass)", "Concentration (molar)")
+  # Merge the concentration dimensions if they both exist.
+  if (all(dimensionsToMerge %in% names(dataByDimension))) {
+    dataByDimension[[dimensionsToMerge[1]]] <- rbindlist(
+      dataByDimension[dimensionsToMerge]
+    )
+    dataByDimension[[dimensionsToMerge[2]]] <- NULL
+  }
+
+  return(dataByDimension)
+}
+
+#' Find the dimension of a unit among the dimensions of the data
+#'
+#' @description
+#'
+#' Returns the dimension of `dimensionNames` that `unit` belongs to, or `NA`
+#' when the unit belongs to none of them. The concentration dimensions are
+#' interchangeable: a mass or molar concentration unit belongs to the merged
+#' group of `.splitDataByYDimension()` whenever it exists.
+#'
+#' @param unit Character string, a unit.
+#' @param dimensionNames Character vector, the (merged) dimensions of the data.
+#'
+#' @return A dimension name or `NA_character_`.
+#'
+#' @keywords internal
+#' @noRd
+.findDimensionForUnit <- function(unit, dimensionNames) {
+  dimensionOfUnit <- getDimensionForUnit(unit)
+  if (is.null(dimensionOfUnit)) {
+    return(NA_character_)
+  }
+
+  dimensionsToMerge <- c("Concentration (mass)", "Concentration (molar)")
+  if (
+    dimensionOfUnit %in%
+      dimensionsToMerge &&
+      all(dimensionsToMerge %in% dimensionNames)
+  ) {
+    return(dimensionsToMerge[1])
+  }
+
+  return(
+    if (dimensionOfUnit %in% dimensionNames) dimensionOfUnit else NA_character_
+  )
+}
+
+#' Check whether a dimension supports a unit
+#'
+#' @description
+#'
+#' A unit can belong to more than one dimension (e.g. `""` belongs to
+#' `Fraction` and `Dimensionless`, and `"day(s)"` to both age dimensions), so
+#' the dimension of converted data cannot be derived from the target unit
+#' alone.
+#'
+#' @param dimension Character string, a dimension name.
+#' @param unit Character string, a unit.
+#'
+#' @return `TRUE` if `unit` is defined in `dimension`, `FALSE` otherwise.
+#'
+#' @keywords internal
+#' @noRd
+.dimensionSupportsUnit <- function(dimension, unit) {
+  if (identical(dimension, ospDimensions$Dimensionless)) {
+    # `Dimensionless` is not defined in OSPSuite.Dimensions.xml and only
+    # exists on the R side, with `""` as its only unit
+    return(identical(unit, ""))
+  }
+  unitsOfDimension <- tryCatch(
+    getUnitsForDimension(dimension),
+    error = function(cond) character(0)
+  )
+  return(unit %in% unitsOfDimension)
+}
+
+#' Check whether the data of one y dimension is already in the target units
+#'
+#' @description
+#'
+#' Used by `.convertUnitsToSelection()` to skip the conversion of a dimension
+#' that needs none, which is the common case: no `toUnit()` call and no
+#' dimension lookup through `{rSharp}` are performed.
+#'
+#' @param data A data frame containing only one y dimension.
+#' @param xTargetUnit Character string, the target unit of `xValues`.
+#' @param yTargetUnit Character string, the target unit of `yValues`.
+#'
+#' @return `TRUE` when the conversion can be skipped.
+#'
+#' @keywords internal
+#' @noRd
+.isDataInTargetUnits <- function(data, xTargetUnit, yTargetUnit) {
+  if (
+    data.table::uniqueN(data$xUnit) != 1L || data$xUnit[[1L]] != xTargetUnit
+  ) {
+    return(FALSE)
+  }
+  if (
+    data.table::uniqueN(data$yUnit) != 1L || data$yUnit[[1L]] != yTargetUnit
+  ) {
+    return(FALSE)
+  }
+  if ("yErrorValues" %in% names(data) && !"yErrorUnit" %in% names(data)) {
+    # `.convertDataToUnits()` creates the missing error unit column
+    return(FALSE)
+  }
+  if ("yErrorUnit" %in% names(data)) {
+    # Geometric standard deviations are dimensionless factors and are not
+    # converted; all other error units must already be the target unit.
+    isGeometric <- rep(FALSE, nrow(data))
+    if ("yErrorType" %in% names(data)) {
+      isGeometric <- !is.na(data$yErrorType) &
+        data$yErrorType == DataErrorType$GeometricStdDev
+    }
+    errorUnits <- data$yErrorUnit[!isGeometric]
+    if (anyNA(errorUnits)) {
+      return(FALSE)
+    }
+    if (
+      length(errorUnits) > 0L &&
+        (data.table::uniqueN(errorUnits) != 1L ||
+          errorUnits[[1L]] != yTargetUnit)
+    ) {
+      return(FALSE)
+    }
+  }
+  return(TRUE)
 }
 
 #' Select target units for the x and y values
@@ -741,26 +923,27 @@ ospUnits <- NULL
 #' @description
 #'
 #' Determines a target unit for `xValues` and one target unit per y dimension,
-#' and splits the data by y dimension. This is the single place where target
-#' units are selected for the plot functions, `convertUnits()` and
-#' `calculateResiduals()`, so that all of them produce the same units for the
-#' same data.
+#' and splits the data by y dimension (see `.splitDataByYDimension()`). This is
+#' the single place where target units are selected for the plot functions,
+#' `convertUnits()` and `calculateResiduals()`, so that all of them produce the
+#' same units for the same data.
 #'
-#' The dimensions `Concentration (mass)` and `Concentration (molar)` are
-#' treated as one convertible group and merged (converting between them
-#' requires the molecular weight).
-#'
-#' User-specified units take precedence. Otherwise, the most frequent unit is
-#' selected, preferring observed over simulated data (see
-#' `.extractMostFrequentUnit()`).
+#' User-specified units take precedence over the most frequent unit, which is
+#' selected preferring observed over simulated data (see
+#' `.extractMostFrequentUnit()`). Each user-specified unit is applied to the
+#' dimension it belongs to; a unit that belongs to none of the dimensions of
+#' the data — e.g. a mass unit for molar data, reachable through a conversion
+#' with the molecular weight — is applied to the i-th dimension instead.
 #'
 #' @param data A data frame (or a tibble) from `DataCombined$toDataFrame()`.
 #' @param xUnit Character string, target unit for `xValues`. If `NULL`, the
 #'   most frequent `xUnit` in the data is selected.
 #' @param yUnits A list of character strings, target units for `yValues`.
-#'   Entry `i` applies to the `i`-th y dimension in display order (concentration
-#'   dimensions first, see `dataByDimension`). Entries that are `NULL` fall
-#'   back to the most frequent unit of the dimension.
+#'   Each unit is applied to the y dimension it belongs to; when it belongs to
+#'   none of the dimensions of the data, it applies to the `i`-th y dimension
+#'   in display order (concentration dimensions first, see
+#'   `dataByDimension`). Entries that are `NULL` fall back to the most
+#'   frequent unit of the dimension.
 #' @param maxAllowedYDimensions An integer, the maximum number of y dimensions
 #'   allowed after merging the concentration dimensions, or `NULL` for no
 #'   limit.
@@ -788,21 +971,7 @@ ospUnits <- NULL
 
   xTargetUnit <- xUnit %||% .extractMostFrequentUnit(data, "xUnit")
 
-  # `as.data.table()` copies a data frame or tibble, so the object of the
-  # caller is not modified by the conversions applied later on. A data.table
-  # is returned as is.
-  dataByDimension <- split(as.data.table(data), by = "yDimension")
-  dimensionsToMerge <- c("Concentration (mass)", "Concentration (molar)")
-
-  # Merge the concentration dimensions if they both exist: their units can be
-  # converted into each other via the molecular weight, so they share one
-  # target unit.
-  if (all(dimensionsToMerge %in% names(dataByDimension))) {
-    dataByDimension[[dimensionsToMerge[1]]] <- rbindlist(
-      dataByDimension[dimensionsToMerge]
-    )
-    dataByDimension[[dimensionsToMerge[2]]] <- NULL
-  }
+  dataByDimension <- .splitDataByYDimension(data)
 
   # Raise an error when there are more y dimensions left than allowed
   if (
@@ -813,23 +982,38 @@ ospUnits <- NULL
   }
 
   # Order the dimensions with the concentration dimensions first: the first
-  # entries receive the user-specified y units and are displayed on the
-  # primary y axis of a plot.
+  # entries receive the user-specified y units that belong to none of the
+  # dimensions of the data, and they are displayed on the primary y axis of a
+  # plot.
+  dimensionsToMerge <- c("Concentration (mass)", "Concentration (molar)")
   orderedDimNames <- c(
     names(dataByDimension)[names(dataByDimension) %in% dimensionsToMerge],
     names(dataByDimension)[!names(dataByDimension) %in% dimensionsToMerge]
   )
   dataByDimension <- dataByDimension[orderedDimNames]
 
-  yTargetUnits <- vapply(seq_along(dataByDimension), function(dimIdx) {
-    userYUnit <- if (dimIdx <= length(yUnits)) {
-      yUnits[[dimIdx]]
-    } else {
-      NULL
+  yTargetUnits <- vapply(
+    dataByDimension,
+    function(dt) .extractMostFrequentUnit(dt, "yUnit"),
+    character(1)
+  )
+
+  userUnitDimensions <- character(0)
+  for (i in seq_along(yUnits)) {
+    userYUnit <- yUnits[[i]]
+    if (is.null(userYUnit)) {
+      next
     }
-    userYUnit %||% .extractMostFrequentUnit(dataByDimension[[dimIdx]], "yUnit")
-  }, character(1))
-  names(yTargetUnits) <- orderedDimNames
+    targetDim <- .findDimensionForUnit(userYUnit, names(dataByDimension))
+    if (is.na(targetDim) && i <= length(orderedDimNames)) {
+      targetDim <- orderedDimNames[[i]]
+    }
+    if (is.na(targetDim) || targetDim %in% userUnitDimensions) {
+      next
+    }
+    yTargetUnits[[targetDim]] <- userYUnit
+    userUnitDimensions <- c(userUnitDimensions, targetDim)
+  }
 
   return(list(
     xUnit = xTargetUnit,
@@ -843,62 +1027,166 @@ ospUnits <- NULL
 #' @description
 #'
 #' Converts the data of each dimension to the selected target unit via
-#' `.convertDataToUnits()` (split by `yErrorType` where a dimension mixes error
-#' types) and updates the `yUnit` and `yDimension` columns accordingly — a
-#' conversion between `Concentration (mass)` and `Concentration (molar)` also
-#' changes the dimension.
+#' `.convertDataToUnits()`, which leaves geometric standard deviations
+#' unchanged, and updates the `yUnit` and `yDimension` columns accordingly. A
+#' dimension that supports its target unit keeps its name; only a conversion
+#' between `Concentration (mass)` and `Concentration (molar)` changes the
+#' dimension to the one of the target unit. A dimension that is already in its
+#' target units is not converted at all.
+#'
+#' The original row order of the data is restored at the end: the split by
+#' dimension and the merge of the concentration dimensions reorder the rows.
 #'
 #' @param unitSelection The list returned by `.selectUnitsForConversion()`.
+#' @param data Optional data frame to convert instead of the data of
+#'   `unitSelection`: a subset of it (e.g. only the pairable datasets of the
+#'   residual calculations), converted to the units selected from the complete
+#'   data.
+#' @param maxAllowedYDimensions An integer, the maximum number of y dimensions
+#'   allowed in the converted data, or `NULL` for no limit.
 #'
 #' @return A data.table with all dimensions converted to their target units,
-#'   ordered with the concentration dimensions first, so that they end up on
-#'   the primary y axis of a plot.
+#'   in the original row order of the data.
 #'
 #' @keywords internal
 #' @noRd
-.convertUnitsToSelection <- function(unitSelection) {
-  convertedData <- lapply(
-    names(unitSelection$dataByDimension),
-    function(dimName) {
-      dt <- unitSelection$dataByDimension[[dimName]]
-      yTargetUnit <- unitSelection$yUnits[[dimName]]
+.convertUnitsToSelection <- function(
+  unitSelection,
+  data = NULL,
+  maxAllowedYDimensions = NULL
+) {
+  dataByDimension <- unitSelection$dataByDimension
+  if (!is.null(data)) {
+    dataByDimension <- .splitDataByYDimension(data)
+    # The concentration dimensions are merged whenever both are present, so a
+    # subset may contain only one of them while the selection has the merged
+    # group. Use the dimension names of the selection so that its units apply.
+    dimensionsToMerge <- c("Concentration (mass)", "Concentration (molar)")
+    if (
+      dimensionsToMerge[2] %in%
+        names(dataByDimension) &&
+        !dimensionsToMerge[1] %in% names(dataByDimension) &&
+        dimensionsToMerge[1] %in% names(unitSelection$dataByDimension)
+    ) {
+      names(dataByDimension)[names(dataByDimension) == dimensionsToMerge[2]] <-
+        dimensionsToMerge[1]
+    }
+    dataByDimension <- dataByDimension[
+      names(dataByDimension) %in% names(unitSelection$dataByDimension)
+    ]
+  }
 
-      # A dimension with mixed error types is split because geometric standard
-      # deviations must not be converted like arithmetic errors.
-      if ("yErrorType" %in% names(dt) && uniqueN(dt$yErrorType) > 1) {
-        dt <- rbindlist(
-          lapply(split(dt, by = "yErrorType"), function(dtSplit) {
-            .convertDataToUnits(
-              data = dtSplit,
-              xTargetUnit = unitSelection$xUnit,
-              yTargetUnit = yTargetUnit
-            )
-          })
-        )
-      } else {
-        dt <- .convertDataToUnits(
-          data = dt,
-          xTargetUnit = unitSelection$xUnit,
-          yTargetUnit = yTargetUnit
-        )
-      }
-      data.table::setDT(dt)
+  if (
+    !is.null(maxAllowedYDimensions) &&
+      length(dataByDimension) > maxAllowedYDimensions
+  ) {
+    stop(messages$plotTooManyYDimension(names(dataByDimension)))
+  }
 
-      # Set unit and dimension explicitly: this also covers the case that
-      # `.convertDataToUnits()` returned the data unchanged (only one unit
-      # present), and updates the dimension after a conversion between mass and
-      # molar concentration units.
-      dt[, yUnit := yTargetUnit]
-      dt[, yDimension := getDimensionForUnit(yTargetUnit)]
+  convertedData <- lapply(names(dataByDimension), function(dimName) {
+    dt <- dataByDimension[[dimName]]
+    yTargetUnit <- unitSelection$yUnits[[dimName]]
+
+    # Skip the conversion when the data is already in the target units — the
+    # common case. The source dimension is kept: it supports the target unit.
+    if (
+      .isDataInTargetUnits(
+        data = dt,
+        xTargetUnit = unitSelection$xUnit,
+        yTargetUnit = yTargetUnit
+      )
+    ) {
       return(dt)
     }
-  )
-  names(convertedData) <- names(unitSelection$dataByDimension)
+
+    dt <- data.table::setDT(.convertDataToUnits(
+      data = dt,
+      xTargetUnit = unitSelection$xUnit,
+      yTargetUnit = yTargetUnit
+    ))
+
+    dt[, yUnit := yTargetUnit]
+    # Update the dimension only where the conversion crossed dimensions: a
+    # unit can belong to more than one dimension, so a dimension that supports
+    # the target unit keeps its name (e.g. `Age in weeks` with the unit
+    # `day(s)`); rows converted between mass and molar concentration units get
+    # the dimension of the target unit.
+    dt[,
+      yDimension := {
+        sourceDimension <- yDimension[[1L]]
+        if (.dimensionSupportsUnit(sourceDimension, yTargetUnit)) {
+          sourceDimension
+        } else {
+          getDimensionForUnit(yTargetUnit)
+        }
+      },
+      by = yDimension
+    ]
+    return(dt)
+  })
+  names(convertedData) <- names(dataByDimension)
 
   result <- rbindlist(convertedData)
-  result[, xUnit := unitSelection$xUnit][]
+
+  # Restore the original row order of the data.
+  if (".rowId" %in% names(result)) {
+    result <- result[order(.rowId)][, .rowId := NULL]
+  }
 
   return(result)
+}
+
+#' Convert the pairable datasets of a data frame to common units
+#'
+#' @description
+#'
+#' Selects the target units from all datasets with
+#' `.selectUnitsForConversion()`, removes the unpairable datasets and converts
+#' only the remaining rows: the unpaired datasets are dropped by the residual
+#' calculations anyways, and they may belong to other y dimensions or miss the
+#' molecular weight required to convert them. Used by `calculateResiduals()`
+#' and the residual plots, so that both produce the same residuals.
+#'
+#' @param data A data frame (or a tibble) from `DataCombined$toDataFrame()`.
+#' @param xUnit,yUnit Target units for `xValues` and `yValues`, respectively.
+#'
+#' @return A tibble with the pairable data converted to common units, or the
+#'   empty data frame when there is no pairable dataset left.
+#'
+#' @keywords internal
+#' @noRd
+.convertPairableDataToUnits <- function(data, xUnit = NULL, yUnit = NULL) {
+  unitSelection <- .selectUnitsForConversion(
+    data = data,
+    xUnit = xUnit,
+    yUnits = list(yUnit)
+  )
+
+  data <- .removeUnpairableDatasets(data)
+
+  if (nrow(data) == 0L) {
+    return(dplyr::as_tibble(data))
+  }
+
+  # `.convertDataToUnits()` groups the rows by `molWeight`; supply a default
+  # when the column is missing (e.g. raw plot data). A conversion between mass
+  # and molar units still requires the molecular weight and errors in `toUnit()`.
+  molWeightMissing <- !"molWeight" %in% colnames(data)
+  if (molWeightMissing) {
+    data <- dplyr::mutate(data, molWeight = NA_real_)
+  }
+
+  convertedData <- .convertUnitsToSelection(
+    unitSelection = unitSelection,
+    data = data,
+    maxAllowedYDimensions = 1L
+  )
+
+  if (molWeightMissing) {
+    convertedData <- convertedData[, !"molWeight"]
+  }
+
+  return(dplyr::as_tibble(convertedData))
 }
 
 #' Remove empty data frames from a list of data frames

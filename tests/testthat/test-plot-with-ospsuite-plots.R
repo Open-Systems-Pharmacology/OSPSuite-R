@@ -706,6 +706,83 @@ test_that("It throws error for a mass yUnit when molar data has no molecular wei
   )
 })
 
+test_that("It converts raw plot data without a molWeight column", {
+  rawData <- data.frame(
+    xValues = c(1, 2),
+    xUnit = c("h", "h"),
+    xDimension = rep("Time", 2),
+    yValues = c(1, 2),
+    yUnit = c("mg/l", "mg/l"),
+    yDimension = rep("Concentration (mass)", 2),
+    group = c("group", "group"),
+    name = c("A", "A"),
+    dataType = c("observed", "observed")
+  )
+
+  result <- .convertUnitsForPlot(rawData, 1, xUnit = "min")
+  expect_true(all(result$xUnit == "min"))
+  expect_equal(result$xValues, c(60, 120))
+  expect_false("molWeight" %in% names(result))
+})
+
+test_that("It converts raw residual plot data without a molWeight column", {
+  rawData <- data.frame(
+    xValues = c(1, 2, 1, 2),
+    xUnit = rep("h", 4),
+    xDimension = rep("Time", 4),
+    yValues = c(10, 20, 9, 19),
+    yUnit = rep("mg/l", 4),
+    yDimension = rep("Concentration (mass)", 4),
+    group = rep("A", 4),
+    name = c("Obs", "Obs", "Sim", "Sim"),
+    dataType = c("observed", "observed", "simulated", "simulated")
+  )
+
+  result <- suppressMessages(
+    .convertUnitsForPlot(
+      rawData,
+      maxAllowedYDimensions = 1,
+      xUnit = "min",
+      removeUnpairableFirst = TRUE
+    )
+  )
+
+  expect_true(all(result$xUnit == "min"))
+  expect_equal(result$xValues, c(60, 120, 60, 120))
+  expect_false("molWeight" %in% names(result))
+})
+
+test_that("It removes the unpairable datasets before converting when requested", {
+  mixedData <- data.frame(
+    xValues = c(1, 2, 3),
+    xUnit = rep("h", 3),
+    xDimension = rep("Time", 3),
+    yValues = c(10, 1, 0.5),
+    yUnit = c("mg/l", "µmol/l", ""),
+    yDimension = c(
+      "Concentration (mass)",
+      "Concentration (molar)",
+      "Fraction"
+    ),
+    group = c("A", "A", "B"),
+    name = c("Obs1", "Sim1", "Obs2"),
+    dataType = c("observed", "simulated", "observed"),
+    molWeight = c(10, 10, 10)
+  )
+
+  # the unpaired Fraction dataset (group B) must not fail the conversion or
+  # the single-dimension check
+  result <- suppressMessages(
+    .convertUnitsForPlot(mixedData, 1, removeUnpairableFirst = TRUE)
+  )
+
+  expect_equal(result$name, c("Obs1", "Sim1"))
+  expect_true(all(result$yDimension == "Concentration (mass)"))
+  expect_true(all(result$yUnit == "mg/l"))
+  # 1 µmol/l with 10 g/mol = 0.01 mg/l
+  expect_equal(result$yValues, c(10, 0.01))
+})
+
 # .calculateResidualsForPlot ----------------
 
 test_that("It handles unpaired data in residual calculation", {

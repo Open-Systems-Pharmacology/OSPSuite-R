@@ -22,9 +22,11 @@
 #' @param dataCombined A single instance of `DataCombined` class.
 #' @param xUnit,yUnit Target units for `xValues` and `yValues`, respectively. If
 #'   not specified (`NULL`), the most frequent unit in the respective column is
-#'   selected, preferring observed data over simulated data. `yUnit` applies to
-#'   the first y dimension of the data (concentration dimensions first, see
-#'   details); the remaining y dimensions keep their most frequent unit. For
+#'   selected, preferring observed data over simulated data. `yUnit` is
+#'   applied to the y dimension it belongs to; when it belongs to none of them
+#'   (e.g. a mass unit for molar data, reachable through a conversion), it is
+#'   applied to the first y dimension (concentration dimensions first, see
+#'   details). The remaining y dimensions keep their most frequent unit. For
 #'   available dimensions and units, see `ospsuite::ospDimensions` and
 #'   `ospsuite::ospUnits`, respectively.
 #'
@@ -46,8 +48,9 @@
 #' The unit selection and conversion are carried out by the same internal
 #' functions that the plot functions use, so `convertUnits()` returns the data
 #' in the units the plots display. A conversion between mass-based and molar
-#' concentration units requires the molecular weight and also updates the
-#' `yDimension` column.
+#' concentration units requires the molecular weight; the `yDimension` column
+#' is updated only where the conversion crossed dimensions. The rows of the
+#' returned data frame keep their original order.
 #'
 #' @family data-combined
 #'
@@ -235,8 +238,9 @@ addResidualColumn <- function(
 #'    (specified by `xUnit` and `yUnit` parameters) to ensure consistent
 #'    calculations. The units are selected from all datasets with the same
 #'    internal unit selection that the residual plot functions use, so both
-#'    produce residuals in the same units for the same data. Residuals are only
-#'    meaningful for a single y dimension; if the data contains more than one y
+#'    produce residuals in the same units for the same data; only the pairable
+#'    datasets are converted and checked. Residuals are only meaningful for a
+#'    single y dimension; if the pairable data contains more than one y
 #'    dimension (after merging the concentration dimensions `Concentration
 #'    (mass)` and `Concentration (molar)`), an error is raised.
 #'
@@ -330,19 +334,16 @@ calculateResiduals <- function(
   combinedData <- dataCombined$toDataFrame()
 
   # Getting all datasets to have the same units with the same unit conversion
-  # that the residual plot functions use. The units are selected from *all*
-  # datasets, before the unpairable ones are removed, so that the residuals
-  # are computed in the same units as in the plots. Residuals are only
-  # meaningful for a single y dimension.
-  combinedData <- .unitConverter(
+  # that the residual plot functions use. The target units are selected from
+  # *all* datasets — so that the residuals are computed in the same units as
+  # in the plots — but only the pairable datasets are converted and checked:
+  # the others are removed below anyways, and they may belong to other y
+  # dimensions or miss the molecular weight required to convert them.
+  combinedData <- .convertPairableDataToUnits(
     data = combinedData,
     xUnit = xUnit,
-    yUnit = yUnit,
-    maxAllowedYDimensions = 1L
+    yUnit = yUnit
   )
-
-  # Remove the observed and simulated datasets which can't be paired.
-  combinedData <- .removeUnpairableDatasets(combinedData)
 
   # Return early if there are no pair-able datasets present
   if (nrow(combinedData) == 0L) {
@@ -366,8 +367,8 @@ calculateResiduals <- function(
 #' Created observed versus simulated paired data
 #'
 #' @param data A data frame from `DataCombined$toDataFrame()`, which has been
-#'   further tidied using `.unitConverter()` and then
-#'   `.removeUnpairableDatasets()` functions.
+#'   further tidied using `.convertPairableDataToUnits()` (unit selection from
+#'   all datasets, removal of the unpairable datasets and unit conversion).
 #'
 #' @keywords internal
 .extractResidualsToTibble <- function(data, scaling) {

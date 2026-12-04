@@ -11,9 +11,11 @@ convertUnits(dataCombined, xUnit = NULL, yUnit = NULL)
 
 \item{xUnit, yUnit}{Target units for \code{xValues} and \code{yValues}, respectively. If
 not specified (\code{NULL}), the most frequent unit in the respective column is
-selected, preferring observed data over simulated data. \code{yUnit} applies to
-the first y dimension of the data (concentration dimensions first, see details);
-the remaining y dimensions keep their most frequent unit. For
+selected, preferring observed data over simulated data. \code{yUnit} is
+applied to the y dimension it belongs to; when it belongs to none of them
+(e.g. a mass unit for molar data, reachable through a conversion), it is
+applied to the first y dimension (concentration dimensions first, see
+details). The remaining y dimensions keep their most frequent unit. For
 available dimensions and units, see \code{ospsuite::ospDimensions} and
 \code{ospsuite::ospUnits}, respectively.}
 }
@@ -30,13 +32,6 @@ All datasets of a y dimension share one unit. If the data contains several
 y dimensions that cannot be converted into each other (\code{Concentration (mass)} and \code{Concentration (molar)} are merged into one dimension), the
 \code{yUnit} and \code{yDimension} columns contain one entry per dimension.
 }
-\details{
-The unit selection and conversion are carried out by the same internal
-functions that the plot functions use, so \code{convertUnits()} returns the data
-in the units the plots display. A conversion between mass-based and molar
-concentration units requires the molecular weight and also updates the
-\code{yDimension} column.
-}
 \description{
 When multiple (observed and/or simulated) datasets are present in a data
 frame, they are likely to have different units. This function helps to
@@ -45,6 +40,14 @@ convert them to a common unit specified by the user.
 This is especially helpful while plotting since the quantities from different
 datasets to be plotted on the X-and Y-axis need to have same units to be
 meaningfully compared.
+}
+\details{
+The unit selection and conversion are carried out by the same internal
+functions that the plot functions use, so \code{convertUnits()} returns the data
+in the units the plots display. A conversion between mass-based and molar
+concentration units requires the molecular weight; the \code{yDimension} column
+is updated only where the conversion crossed dimensions. The rows of the
+returned data frame keep their original order.
 }
 \note{
 Molecular weight is \strong{required} for the conversion between certain
