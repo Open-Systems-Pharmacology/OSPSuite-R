@@ -1146,7 +1146,7 @@ ospUnits <- NULL
   # Restore the original row order of the data and remove only the temporary
   # column of the split; a column of the data with a similar name is kept.
   if (!is.null(rowIdColumn) && rowIdColumn %in% names(result)) {
-    result <- result[order(result[[rowIdColumn]])]
+    data.table::setorderv(result, rowIdColumn)
     result[, (rowIdColumn) := NULL]
   }
 
