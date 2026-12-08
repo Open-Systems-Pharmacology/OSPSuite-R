@@ -289,6 +289,18 @@ test_that("it can update existing meta data", {
   expect_equal(dataSet$metaData[["Meta"]], "Value2")
 })
 
+test_that("addMetaData throws an error for a value that is not one text value", {
+  dataSet <- DataSet$new(name = dataSetName)
+  dataSet$addMetaData("Meta", "Value")
+  for (value in list(NA_character_, NA, NULL, 1, c("A", "B"))) {
+    expect_error(
+      dataSet$addMetaData("Meta", value),
+      regexp = "must be one text value"
+    )
+  }
+  expect_identical(dataSet$metaData[["Meta"]], "Value")
+})
+
 test_that("it can remove existing meta data", {
   dataSet <- DataSet$new(name = dataSetName)
   dataSet$addMetaData("Meta", "Value")
@@ -456,58 +468,40 @@ test_that("it can set subjectCount and stores it as meta data", {
   expect_identical(dataSet$metaData[["Subject count"]], "12")
 })
 
-test_that("it removes subjectCount when set to NULL or NA", {
+test_that("it removes subjectCount when set to NULL", {
   dataSet <- DataSet$new(name = dataSetName)
   dataSet$subjectCount <- 12
   dataSet$subjectCount <- NULL
-  expect_null(dataSet$subjectCount)
-  expect_null(dataSet$metaData[["Subject count"]])
-
-  dataSet$subjectCount <- 12
-  dataSet$subjectCount <- NA
   expect_null(dataSet$subjectCount)
   expect_null(dataSet$metaData[["Subject count"]])
 })
 
 test_that("it throws an error for a subjectCount that is not one positive whole number", {
   dataSet <- DataSet$new(name = dataSetName)
+  # The messages of a wrong type start with the name of the outermost call,
+  # which depends on how the tests are run, so it is removed
+  dropCallName <- function(lines) sub("^! `[^`]*`: ", "! ", lines)
   expect_snapshot(error = TRUE, dataSet$subjectCount <- 0)
-  expect_snapshot(error = TRUE, dataSet$subjectCount <- 2.5)
+  expect_snapshot(
+    error = TRUE,
+    transform = dropCallName,
+    dataSet$subjectCount <- 2.5
+  )
   expect_snapshot(error = TRUE, dataSet$subjectCount <- c(12, 8))
-  expect_snapshot(error = TRUE, dataSet$subjectCount <- "twelve")
+  expect_snapshot(
+    error = TRUE,
+    transform = dropCallName,
+    dataSet$subjectCount <- "twelve"
+  )
   expect_snapshot(error = TRUE, dataSet$subjectCount <- Inf)
   expect_snapshot(error = TRUE, dataSet$subjectCount <- -1)
-  expect_snapshot(error = TRUE, dataSet$subjectCount <- TRUE)
+  expect_snapshot(
+    error = TRUE,
+    transform = dropCallName,
+    dataSet$subjectCount <- TRUE
+  )
   # The invalid values did not change the data set
   expect_null(dataSet$subjectCount)
-})
-
-test_that("subjectCount accepts a factor and text with spaces around the digits", {
-  dataSet <- DataSet$new(name = dataSetName)
-  # e.g. from `read.csv(stringsAsFactors = TRUE)`, where the internal code is 1
-  dataSet$subjectCount <- factor("12")
-  expect_identical(dataSet$subjectCount, 12L)
-  # e.g. from an Excel cell
-  dataSet$subjectCount <- " 24 "
-  expect_identical(dataSet$subjectCount, 24L)
-})
-
-test_that("subjectCount does not accept text that is not only digits", {
-  dataSet <- DataSet$new(name = dataSetName)
-  expect_snapshot(error = TRUE, dataSet$subjectCount <- "1e1")
-  expect_snapshot(error = TRUE, dataSet$subjectCount <- "0x0C")
-  expect_snapshot(error = TRUE, dataSet$subjectCount <- factor("twelve"))
-  expect_null(dataSet$subjectCount)
-})
-
-test_that("subjectCount is NULL with a warning for a stored entry in scientific notation", {
-  dataSet <- DataSet$new(name = dataSetName)
-  dataSet$dataRepository$addMetaData("Subject count", "1e1")
-  expect_warning(
-    subjectCount <- dataSet$subjectCount,
-    regexp = "not a positive whole number"
-  )
-  expect_null(subjectCount)
 })
 
 test_that("NaN is an invalid subjectCount and does not remove an existing count", {
@@ -532,12 +526,6 @@ test_that("subjectCount accepts the smallest and the largest whole number", {
   )
 })
 
-test_that("subjectCount accepts a whole number given as text", {
-  dataSet <- DataSet$new(name = dataSetName)
-  dataSet$subjectCount <- "12"
-  expect_identical(dataSet$subjectCount, 12L)
-})
-
 test_that("addMetaData with the name Subject count sets subjectCount", {
   dataSet <- DataSet$new(name = dataSetName)
   dataSet$addMetaData("Subject count", "24")
@@ -549,7 +537,7 @@ test_that("addMetaData with the name Subject count needs text, like all other en
   dataSet$subjectCount <- 12
   expect_error(
     dataSet$addMetaData("Subject count", 18),
-    regexp = "is of type <numeric>, but expected <character>"
+    regexp = "must be one text value"
   )
   # A missing value does not remove the entry
   expect_snapshot(
@@ -565,18 +553,28 @@ test_that("addMetaData with the name Subject count throws an error for an invali
   expect_null(dataSet$metaData[["Subject count"]])
 })
 
-test_that("subjectCount is NULL with a warning when the stored meta data entry is not a whole number", {
+test_that("the data repository does not store a Subject count that is not a whole number", {
   dataSet <- DataSet$new(name = dataSetName)
-  # Entry written without validation, e.g. by PK-Sim or by the Excel import
-  dataSet$dataRepository$addMetaData("Subject count", "n=24")
-  expect_snapshot(subjectCount <- dataSet$subjectCount)
-  expect_null(subjectCount)
+  for (value in c("n=24", "", "0", "2.5")) {
+    expect_error(
+      dataSet$dataRepository$addMetaData("Subject count", value),
+      regexp = "must be one positive whole number"
+    )
+  }
+  expect_null(dataSet$metaData[["Subject count"]])
 })
 
 test_that("subjectCount is NULL without a warning for an empty stored entry", {
   dataSet <- DataSet$new(name = dataSetName)
-  # PK-Sim and MoBi store an empty value when the subject count is cleared
-  dataSet$dataRepository$addMetaData("Subject count", "")
+  # PK-Sim and MoBi store an empty value when the subject count is cleared.
+  # R does not store an empty value, so the .NET method writes it directly.
+  dataRepositoryTask <- .getCoreTaskFromCache("DataRepositoryTask")
+  dataRepositoryTask$call(
+    "AddMetaData",
+    dataSet$dataRepository,
+    "Subject count",
+    ""
+  )
   expect_no_warning(subjectCount <- dataSet$subjectCount)
   expect_null(subjectCount)
 })

@@ -101,9 +101,9 @@ test_that("it can load a data importer configuration", {
   expect_equal(importerConfiguration$isMeasurementUnitFromColumn, FALSE)
   expect_equal(importerConfiguration$timeUnit, ospUnits$Time$h)
   expect_equal(importerConfiguration$isTimeUnitFromColumn, FALSE)
-  # just checking for the number of grouping columns here as the sequence of column
-  # names is not obvious
-  expect_equal(length(importerConfiguration$groupingColumns), 10)
+  # All 10 columns that group the data sets are mapped to a meta data entry
+  expect_equal(importerConfiguration$groupingColumns, character())
+  expect_equal(length(importerConfiguration$metaDataColumns), 10)
   expect_equal(importerConfiguration$sheets, character())
 })
 
@@ -125,9 +125,10 @@ test_that("it can load a data importer configuration with units from columns", {
   expect_equal(importerConfiguration$isMeasurementUnitFromColumn, TRUE)
   expect_equal(importerConfiguration$timeUnit, "TimeUnit")
   expect_equal(importerConfiguration$isTimeUnitFromColumn, TRUE)
-  # just checking for the number of grouping columns here as the sequence of column
-  # names is not obvious
-  expect_equal(length(importerConfiguration$groupingColumns), 11)
+  # 10 of the 11 columns that group the data sets are mapped to a meta data
+  # entry
+  expect_equal(importerConfiguration$groupingColumns, "Group Id")
+  expect_equal(length(importerConfiguration$metaDataColumns), 10)
   expect_equal(
     importerConfiguration$sheets,
     c("UnitsFromColumn", "UnitsFromColumn_secondSheet")
