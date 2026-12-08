@@ -113,6 +113,17 @@ messages$errorInvalidSubjectCount <- function(value) {
   )
 }
 
+messages$errorInvalidMetaDataValue <- function(name, value) {
+  if (is.null(value)) {
+    return(cliFormat(
+      "The value of the meta data entry {.val {name}} must be one text value, not {.code NULL}."
+    ))
+  }
+  cliFormat(
+    "The value of the meta data entry {.val {name}} must be one text value, not {.val {value}}."
+  )
+}
+
 messages$errorInvalidOutputPath <- function(value) {
   if (is.null(value)) {
     return(cliFormat(
@@ -121,13 +132,6 @@ messages$errorInvalidOutputPath <- function(value) {
   }
   cliFormat(
     "{.field outputPath} must be one text value, not {.val {value}}."
-  )
-}
-
-messages$warningInvalidSubjectCount <- function(dataSetName, value) {
-  cliFormat(
-    "The meta data entry {.field Subject count} of the data set {.val {dataSetName}} is {.val {value}}, which is not a positive whole number.",
-    "The number of subjects is treated as not set."
   )
 }
 

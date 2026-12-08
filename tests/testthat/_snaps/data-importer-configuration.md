@@ -85,7 +85,7 @@
 # it throws an error for an unknown meta data entry
 
     Code
-      importerConfiguration$addMetaDataColumn("N", "subject count")
+      importerConfiguration$addMetaDataColumn("subject count", "N")
     Condition
       Error in `validateEnumValue()`:
       ! subject count is not a valid value in `ObservedDataMetaData`.
@@ -105,7 +105,7 @@
 # it throws an error for an invalid column or meta data entry
 
     Code
-      importerConfiguration$addMetaDataColumn(NULL, "Organ")
+      importerConfiguration$addMetaDataColumn("Organ", NULL)
     Condition
       Error in `validateIsOfType()`:
       ! argument "column" is of type <NULL>, but expected <character>!
@@ -113,7 +113,7 @@
 ---
 
     Code
-      importerConfiguration$addMetaDataColumn("", "Organ")
+      importerConfiguration$addMetaDataColumn("Organ", "")
     Condition
       Error in `ospsuite.utils::validateHasOnlyNonEmptyStrings()`:
       ! argument "column" has empty strings!
@@ -121,7 +121,7 @@
 ---
 
     Code
-      importerConfiguration$addMetaDataColumn("N", NA_character_)
+      importerConfiguration$addMetaDataColumn(NA_character_, "N")
     Condition
       Error in `ospsuite.utils::validateHasOnlyNonEmptyStrings()`:
       ! argument "metaDataName" has empty strings!
@@ -129,7 +129,7 @@
 ---
 
     Code
-      importerConfiguration$addMetaDataColumn("N", c("Organ", "Species"))
+      importerConfiguration$addMetaDataColumn(c("Organ", "Species"), "N")
     Condition
       Error in `validateIsOfLength()`:
       ! Object should be of length 1, but is of length 2 instead.

@@ -589,9 +589,9 @@ dataSetsFromDataFrame <- function(data) {
     value == round(value)
 }
 
-#' Parse a value given for the number of subjects
+#' Parse a number of subjects given as text
 #'
-#' @param value A number, or text that contains only digits. Spaces around the
+#' @param value One text value that contains only digits. Spaces around the
 #'   digits are ignored, e.g. from an Excel cell. Other text, e.g. `"1e1"`,
 #'   `"0x0C"` or `"n=24"`, is not accepted.
 #'
@@ -601,56 +601,13 @@ dataSetsFromDataFrame <- function(data) {
 #' @keywords internal
 #' @noRd
 .parseSubjectCount <- function(value) {
-  if (is.factor(value)) {
-    value <- as.character(value)
+  value <- trimws(value)
+  if (!grepl("^[0-9]+$", value)) {
+    return(NA_real_)
   }
-  if (is.character(value)) {
-    if (length(value) != 1 || is.na(value)) {
-      return(NA_real_)
-    }
-    value <- trimws(value)
-    if (!grepl("^[0-9]+$", value)) {
-      return(NA_real_)
-    }
-    value <- as.numeric(value)
-  }
+  value <- as.numeric(value)
   if (!.isValidSubjectCount(value)) {
     return(NA_real_)
   }
-  as.numeric(value)
-}
-
-#' Read the number of subjects of a data repository through .NET
-#'
-#' @param dataRepository The `DataRepository` of a `DataSet`.
-#' @param dataSetName Name of the data set, used in the warning.
-#'
-#' @return The number of subjects as integer, or `NULL` if the data set has no
-#'   or an empty meta data entry "Subject count". If the stored entry is not a
-#'   positive whole number, e.g. because it was added with
-#'   `DataRepository$addMetaData()`, a warning is shown and `NULL` is returned.
-#'
-#' @keywords internal
-#' @noRd
-.subjectCountFromDataRepository <- function(dataRepository, dataSetName) {
-  # .NET returns `NULL` for a missing or empty entry, so the meta data is only
-  # read for the warning
-  dataRepositoryTask <- .getCoreTaskFromCache("DataRepositoryTask")
-  tryCatch(
-    dataRepositoryTask$call("GetSubjectCount", dataRepository),
-    error = function(e) {
-      # .NET throws an `OSPSuiteException` only for an invalid stored value
-      if (!grepl("OSPSuiteException", conditionMessage(e), fixed = TRUE)) {
-        stop(e)
-      }
-      warning(
-        messages$warningInvalidSubjectCount(
-          dataSetName,
-          dataRepository$metaData[[ObservedDataMetaData$SubjectCount]]
-        ),
-        call. = FALSE
-      )
-      NULL
-    }
-  )
+  value
 }

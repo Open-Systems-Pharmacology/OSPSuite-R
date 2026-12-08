@@ -10,5 +10,5 @@ ObservedDataMetaData
 Names of the meta data entries of observed data that are defined in PK-Sim
 and MoBi. A column of an Excel file can be mapped to one of these entries
 with \code{DataImporterConfiguration$addMetaDataColumn()}, for example
-\code{addMetaDataColumn("N", ObservedDataMetaData$SubjectCount)}.
+\code{addMetaDataColumn(ObservedDataMetaData$SubjectCount, "N")}.
 }

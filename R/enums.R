@@ -129,16 +129,13 @@ MoleculeParameter <- enum(c(
   OntogenyFactorGI = "Ontogeny factor GI"
 ))
 
-# A test compares these names with the list of OSPSuite.Core
-# (`DefaultMetaDataCategoriesForObservedData()`), in the same order.
-
 #' Standard meta data entries of observed data
 #'
 #' @description
 #' Names of the meta data entries of observed data that are defined in PK-Sim
 #' and MoBi. A column of an Excel file can be mapped to one of these entries
 #' with `DataImporterConfiguration$addMetaDataColumn()`, for example
-#' `addMetaDataColumn("N", ObservedDataMetaData$SubjectCount)`.
+#' `addMetaDataColumn(ObservedDataMetaData$SubjectCount, "N")`.
 #'
 #' @export
 ObservedDataMetaData <- enum(c(

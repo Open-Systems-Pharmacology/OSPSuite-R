@@ -411,20 +411,20 @@ DataImporterConfiguration <- R6::R6Class(
     #' Map a column of the file to a meta data entry of observed data. The
     #' values of this column are stored in this meta data entry of the
     #' imported data sets, and the data sets are grouped by this column. For
-    #' example, `addMetaDataColumn("N", "Subject count")` reads the number of
+    #' example, `addMetaDataColumn("Subject count", "N")` reads the number of
     #' subjects of aggregated data (`DataSet$subjectCount`) from the column
     #' `N`.
-    #' @param column Name of the column
     #' @param metaDataName Name of the meta data entry, one of the values of
     #' `ObservedDataMetaData`.
-    addMetaDataColumn = function(column, metaDataName) {
-      validateIsString(column)
-      validateIsOfLength(column, 1)
-      ospsuite.utils::validateHasOnlyNonEmptyStrings(column)
+    #' @param column Name of the column
+    addMetaDataColumn = function(metaDataName, column) {
       validateIsString(metaDataName)
       validateIsOfLength(metaDataName, 1)
       ospsuite.utils::validateHasOnlyNonEmptyStrings(metaDataName)
       validateEnumValue(metaDataName, ObservedDataMetaData)
+      validateIsString(column)
+      validateIsOfLength(column, 1)
+      ospsuite.utils::validateHasOnlyNonEmptyStrings(column)
       private$.dataImporterTask$call(
         "AddMetaDataColumn",
         self,

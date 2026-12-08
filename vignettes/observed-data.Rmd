@@ -132,7 +132,7 @@ to calculate confidence intervals of the mean. It must be one positive whole
 number.
 To read it from an Excel file, map the column that holds the number of subjects
 to the meta data entry `Subject count` of the importer configuration, e.g. with
-`importerConfiguration$addMetaDataColumn("N", "Subject count")` (see
+`importerConfiguration$addMetaDataColumn("Subject count", "N")` (see
 [Importing data](#importing-data)). `createImporterConfigurationForFile()` maps
 a column named `Subject count` automatically.
 
@@ -330,8 +330,8 @@ columns, with the meta data entries as names:
 ```{r metaDataColumns}
 # Read the number of subjects of each data set from the column "N"
 importerConfiguration$addMetaDataColumn(
-  column = "N",
-  metaDataName = ObservedDataMetaData$SubjectCount
+  metaDataName = ObservedDataMetaData$SubjectCount,
+  column = "N"
 )
 importerConfiguration$metaDataColumns
 

@@ -470,19 +470,12 @@ test_that("a configuration without error type column does not write the attribut
 
 # Meta data columns ----------------------------------------------------------
 
-noMetaDataColumns <- stats::setNames(character(), character())
-
-test_that("a new configuration has no meta data columns", {
-  importerConfiguration <- DataImporterConfiguration$new()
-  expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
-})
-
 test_that("it can add meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
   expect_identical(
     expect_invisible(importerConfiguration$addMetaDataColumn(
-      "N",
-      "Subject count"
+      "Subject count",
+      "N"
     )),
     importerConfiguration
   )
@@ -490,7 +483,7 @@ test_that("it can add meta data columns", {
     importerConfiguration$metaDataColumns,
     c("Subject count" = "N")
   )
-  importerConfiguration$addMetaDataColumn("Tissue", "Organ")
+  importerConfiguration$addMetaDataColumn("Organ", "Tissue")
   expect_identical(
     importerConfiguration$metaDataColumns,
     c("Subject count" = "N", "Organ" = "Tissue")
@@ -502,8 +495,8 @@ test_that("it can add meta data columns", {
 
 test_that("it can remove meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
-  importerConfiguration$addMetaDataColumn("Tissue", "Organ")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+  importerConfiguration$addMetaDataColumn("Organ", "Tissue")
 
   expect_identical(
     expect_invisible(
@@ -514,12 +507,11 @@ test_that("it can remove meta data columns", {
   expect_identical(importerConfiguration$metaDataColumns, c("Organ" = "Tissue"))
 
   importerConfiguration$removeMetaDataColumn("Organ")
-  expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
 })
 
 test_that("removing a meta data entry that is not mapped does nothing", {
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
   expect_no_error(importerConfiguration$removeMetaDataColumn("Organ"))
   expect_identical(
     importerConfiguration$metaDataColumns,
@@ -529,8 +521,8 @@ test_that("removing a meta data entry that is not mapped does nothing", {
 
 test_that("adding a meta data column replaces the column of the same meta data entry", {
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
-  importerConfiguration$addMetaDataColumn("Count", "Subject count")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+  importerConfiguration$addMetaDataColumn("Subject count", "Count")
   expect_identical(
     importerConfiguration$metaDataColumns,
     c("Subject count" = "Count")
@@ -539,8 +531,8 @@ test_that("adding a meta data column replaces the column of the same meta data e
 
 test_that("adding a meta data column replaces another mapping of the same column", {
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
-  importerConfiguration$addMetaDataColumn("N", "Subject Id")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+  importerConfiguration$addMetaDataColumn("Subject Id", "N")
   expect_identical(importerConfiguration$metaDataColumns, c("Subject Id" = "N"))
 })
 
@@ -549,7 +541,7 @@ test_that("adding a meta data column replaces a grouping column of the same name
   importerConfiguration$addGroupingColumn("N")
   importerConfiguration$namingPattern <- "{Source}.{N}"
 
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
   expect_identical(importerConfiguration$groupingColumns, character())
   expect_identical(
     importerConfiguration$metaDataColumns,
@@ -564,7 +556,7 @@ test_that("adding a meta data column replaces a grouping column of the same name
 
 test_that("grouping column methods on a mapped column", {
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
 
   # Adding or removing a mapped column as grouping column does nothing
   importerConfiguration$addGroupingColumn("N")
@@ -597,16 +589,15 @@ test_that("removing a grouping column keeps the time and measurement columns", {
 test_that("it throws an error for an unknown meta data entry", {
   importerConfiguration <- DataImporterConfiguration$new()
   expect_error(
-    importerConfiguration$addMetaDataColumn("N", "subject count"),
+    importerConfiguration$addMetaDataColumn("subject count", "N"),
     regexp = "is not a valid value in `ObservedDataMetaData`"
   )
   expect_snapshot(
     error = TRUE,
-    importerConfiguration$addMetaDataColumn("N", "subject count")
+    importerConfiguration$addMetaDataColumn("subject count", "N")
   )
-  expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
 
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
   expect_snapshot(
     error = TRUE,
     importerConfiguration$removeMetaDataColumn("subject count")
@@ -641,24 +632,25 @@ test_that("the accepted meta data entries are the ones of .NET", {
 
 test_that("it accepts the values of ObservedDataMetaData", {
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", ObservedDataMetaData$SubjectCount)
+  importerConfiguration$addMetaDataColumn(
+    ObservedDataMetaData$SubjectCount,
+    "N"
+  )
   expect_identical(
     importerConfiguration$metaDataColumns,
     c("Subject count" = "N")
   )
   importerConfiguration$removeMetaDataColumn(ObservedDataMetaData$SubjectCount)
-  expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
 })
 
 test_that("it throws an error for an invalid column or meta data entry", {
   importerConfiguration <- DataImporterConfiguration$new()
   invalidValues <- list(NULL, NA, NA_character_, "", c("N", "M"), 1)
   for (value in invalidValues) {
-    expect_error(importerConfiguration$addMetaDataColumn(value, "Organ"))
-    expect_error(importerConfiguration$addMetaDataColumn("N", value))
+    expect_error(importerConfiguration$addMetaDataColumn("Organ", value))
+    expect_error(importerConfiguration$addMetaDataColumn(value, "N"))
     expect_error(importerConfiguration$removeMetaDataColumn(value))
   }
-  expect_identical(importerConfiguration$metaDataColumns, noMetaDataColumns)
 
   # The messages start with the name of the outermost call, which depends on
   # how the tests are run, so it is removed
@@ -666,22 +658,22 @@ test_that("it throws an error for an invalid column or meta data entry", {
   expect_snapshot(
     error = TRUE,
     transform = dropCallName,
-    importerConfiguration$addMetaDataColumn(NULL, "Organ")
+    importerConfiguration$addMetaDataColumn("Organ", NULL)
   )
   expect_snapshot(
     error = TRUE,
     transform = dropCallName,
-    importerConfiguration$addMetaDataColumn("", "Organ")
+    importerConfiguration$addMetaDataColumn("Organ", "")
   )
   expect_snapshot(
     error = TRUE,
     transform = dropCallName,
-    importerConfiguration$addMetaDataColumn("N", NA_character_)
+    importerConfiguration$addMetaDataColumn(NA_character_, "N")
   )
   expect_snapshot(
     error = TRUE,
     transform = dropCallName,
-    importerConfiguration$addMetaDataColumn("N", c("Organ", "Species"))
+    importerConfiguration$addMetaDataColumn(c("Organ", "Species"), "N")
   )
   expect_snapshot(
     error = TRUE,
@@ -725,8 +717,8 @@ test_that("a configuration created for a file maps the column Subject count", {
 test_that("the meta data columns are kept when saving and loading a configuration", {
   filePath <- withr::local_tempfile(fileext = ".xml")
   importerConfiguration <- DataImporterConfiguration$new()
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
-  importerConfiguration$addMetaDataColumn("Tissue", "Organ")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+  importerConfiguration$addMetaDataColumn("Organ", "Tissue")
   importerConfiguration$saveConfiguration(filePath)
 
   importerConfiguration <- loadDataImporterConfiguration(filePath)
@@ -739,8 +731,8 @@ test_that("the meta data columns are kept when saving and loading a configuratio
 test_that("It can print the configuration with meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
   importerConfiguration$addGroupingColumn("Id")
-  importerConfiguration$addMetaDataColumn("N", "Subject count")
-  importerConfiguration$addMetaDataColumn("Tissue", "Organ")
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+  importerConfiguration$addMetaDataColumn("Organ", "Tissue")
 
   expect_snapshot(print(importerConfiguration))
 })

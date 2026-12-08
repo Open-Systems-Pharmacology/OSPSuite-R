@@ -53,7 +53,7 @@ Value in yUnit associated with the yValues}
 
     \item{\code{subjectCount}}{Number of subjects from which the y values and the
 error values are calculated, e.g. for aggregated data reported as mean
-and standard deviation. \code{NULL} if not, set it to \code{NULL} or \code{NA} to remove it.}
+and standard deviation. \code{NULL} if not set. Set it to \code{NULL} to remove it.}
 
     \item{\code{outputPath}}{Path of the simulation output that the observed data
 belongs to, e.g. \code{"Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"}, or \code{NULL} if not set. It is stored as the
@@ -120,7 +120,10 @@ already present.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{name}}{Name of new meta data list entry}
-      \item{\code{value}}{Value of new meta data list entry}
+      \item{\code{value}}{Value of new meta data list entry, one text value. For the
+entry \code{"Subject count"}, the text must be one positive whole number, for
+example \code{"24"}. A missing value does not remove the entry, use
+\code{removeMetaData()}.}
     }
     \if{html}{\out{</div>}}
   }

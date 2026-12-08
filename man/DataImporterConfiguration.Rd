@@ -214,20 +214,20 @@ will be exported to.}
   Map a column of the file to a meta data entry of observed data. The
 values of this column are stored in this meta data entry of the
 imported data sets, and the data sets are grouped by this column. For
-example, \code{addMetaDataColumn("N", "Subject count")} reads the number of
+example, \code{addMetaDataColumn("Subject count", "N")} reads the number of
 subjects of aggregated data (\code{DataSet$subjectCount}) from the column
 \code{N}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{DataImporterConfiguration$addMetaDataColumn(column, metaDataName)}
+    \preformatted{DataImporterConfiguration$addMetaDataColumn(metaDataName, column)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{column}}{Name of the column}
       \item{\code{metaDataName}}{Name of the meta data entry, one of the values of
 \code{ObservedDataMetaData}.}
+      \item{\code{column}}{Name of the column}
     }
     \if{html}{\out{</div>}}
   }
