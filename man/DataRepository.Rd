@@ -130,8 +130,7 @@ If it is not provided, a new instance will be created}
       \item{\code{name}}{Name of new meta data list entry}
       \item{\code{value}}{Value of new meta data list entry, one text value. For the
 entry \code{"Subject count"}, the text must be one positive whole number, for
-example \code{"24"}. A missing value does not remove the entry, use
-\code{removeMetaData()}.}
+example \code{"24"}.}
     }
     \if{html}{\out{</div>}}
   }
