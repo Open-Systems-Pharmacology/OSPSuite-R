@@ -16,9 +16,9 @@
         * Error type column: NULL
         * Error unit: NULL
         * Grouping columns: foo, tata
-        * Meta data columns: <empty vector>
         * Sheets: <empty vector>
         * Naming pattern: {Source}.{Sheet}
+      Meta data columns:
 
 # It can print the configuration with an error type column
 
@@ -38,9 +38,9 @@
         * Error type column: Error type
         * Error unit: µmol/l
         * Grouping columns: <empty vector>
-        * Meta data columns: <empty vector>
         * Sheets: <empty vector>
         * Naming pattern: {Source}.{Sheet}
+      Meta data columns:
 
 # loadDataSetsFromExcel reads the error type of each data set from a column
 
@@ -160,7 +160,9 @@
         * Error type column: NULL
         * Error unit: NULL
         * Grouping columns: Id
-        * Meta data columns: Subject count = N, Organ = Tissue
         * Sheets: <empty vector>
         * Naming pattern: {Source}.{Sheet}
+      Meta data columns:
+        * Subject count: N
+        * Organ: Tissue
 

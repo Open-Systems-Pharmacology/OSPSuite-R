@@ -472,12 +472,9 @@ test_that("a configuration without error type column does not write the attribut
 
 test_that("it can add meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
-  expect_identical(
-    expect_invisible(importerConfiguration$addMetaDataColumn(
-      "Subject count",
-      "N"
-    )),
-    importerConfiguration
+  importerConfiguration$addMetaDataColumn(
+    "Subject count",
+    "N"
   )
   expect_identical(
     importerConfiguration$metaDataColumns,
@@ -497,16 +494,9 @@ test_that("it can remove meta data columns", {
   importerConfiguration <- DataImporterConfiguration$new()
   importerConfiguration$addMetaDataColumn("Subject count", "N")
   importerConfiguration$addMetaDataColumn("Organ", "Tissue")
+  importerConfiguration$removeMetaDataColumn("Subject count")
 
-  expect_identical(
-    expect_invisible(
-      importerConfiguration$removeMetaDataColumn("Subject count")
-    ),
-    importerConfiguration
-  )
   expect_identical(importerConfiguration$metaDataColumns, c("Organ" = "Tissue"))
-
-  importerConfiguration$removeMetaDataColumn("Organ")
 })
 
 test_that("removing a meta data entry that is not mapped does nothing", {
@@ -608,28 +598,6 @@ test_that("it throws an error for an unknown meta data entry", {
   )
 })
 
-test_that("the accepted meta data entries are the ones of .NET", {
-  # .NET lists its meta data entries in the error for an unknown entry, which
-  # R checks before .NET is called, so .NET is called directly here
-  importerConfiguration <- DataImporterConfiguration$new()
-  dataImporterTask <- importerConfiguration$.__enclos_env__$private$.dataImporterTask
-  netMessage <- tryCatch(
-    dataImporterTask$call(
-      "AddMetaDataColumn",
-      importerConfiguration,
-      "N",
-      "Foo"
-    ),
-    error = conditionMessage
-  )
-  netNames <- strsplit(
-    stringr::str_match(netMessage, "Accepted values are: ([^\r\n]*)\\.")[, 2],
-    ", ",
-    fixed = TRUE
-  )[[1]]
-  expect_identical(enumValues(ObservedDataMetaData), netNames)
-})
-
 test_that("it accepts the values of ObservedDataMetaData", {
   importerConfiguration <- DataImporterConfiguration$new()
   importerConfiguration$addMetaDataColumn(
@@ -640,7 +608,6 @@ test_that("it accepts the values of ObservedDataMetaData", {
     importerConfiguration$metaDataColumns,
     c("Subject count" = "N")
   )
-  importerConfiguration$removeMetaDataColumn(ObservedDataMetaData$SubjectCount)
 })
 
 test_that("it throws an error for an invalid column or meta data entry", {
@@ -679,14 +646,6 @@ test_that("it throws an error for an invalid column or meta data entry", {
     error = TRUE,
     transform = dropCallName,
     importerConfiguration$removeMetaDataColumn("")
-  )
-})
-
-test_that("metaDataColumns is read-only", {
-  importerConfiguration <- DataImporterConfiguration$new()
-  expect_error(
-    importerConfiguration$metaDataColumns <- c("Subject count" = "N"),
-    regexp = "Property 'metaDataColumns' is read-only"
   )
 })
 

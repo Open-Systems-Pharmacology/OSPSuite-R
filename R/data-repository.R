@@ -105,8 +105,7 @@ DataRepository <- R6::R6Class(
     #' @param name Name of new meta data list entry
     #' @param value Value of new meta data list entry, one text value. For the
     #' entry `"Subject count"`, the text must be one positive whole number, for
-    #' example `"24"`. A missing value does not remove the entry, use
-    #' `removeMetaData()`.
+    #' example `"24"`.
     addMetaData = function(name, value) {
       if (length(name) != 1) {
         stop(messages$errorMultipleMetaDataEntries())

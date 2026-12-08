@@ -469,15 +469,14 @@ DataImporterConfiguration <- R6::R6Class(
           "Error type column" = self$errorTypeColumn,
           "Error unit" = self$errorUnit,
           "Grouping columns" = self$groupingColumns,
-          "Meta data columns" = paste(
-            names(metaDataColumns),
-            metaDataColumns,
-            sep = " = "
-          ),
           "Sheets" = self$sheets,
           "Naming pattern" = self$namingPattern
         ),
         print_empty = TRUE
+      )
+      ospsuite.utils::ospPrintItems(
+        metaDataColumns,
+        title = "Meta data columns"
       )
     }
   ),
