@@ -103,17 +103,29 @@ DataRepository <- R6::R6Class(
     #' Adds a new entry to meta data list or changes its value if the name is already present.
     #'
     #' @param name Name of new meta data list entry
-    #' @param value Value of new meta data list entry
+    #' @param value Value of new meta data list entry, one text value. For the
+    #' entry `"Subject count"`, the text must be one positive whole number, for
+    #' example `"24"`.
     addMetaData = function(name, value) {
       if (length(name) != 1) {
         stop(messages$errorMultipleMetaDataEntries())
       }
       validateIsString(name)
-      validateIsString(value)
+      if (!is.character(value) || length(value) != 1 || is.na(value)) {
+        stop(messages$errorInvalidMetaDataValue(name, value))
+      }
+      if (identical(name, ObservedDataMetaData$SubjectCount)) {
+        count <- .parseSubjectCount(value)
+        if (is.na(count)) {
+          stop(messages$errorInvalidSubjectCount(value))
+        }
+        return(self$setSubjectCount(count))
+      }
       dataRepositoryTask <- .getCoreTaskFromCache("DataRepositoryTask")
       dataRepositoryTask$call("AddMetaData", self, name, value)
       # we need to reset the cache when adding a new meta data
       private$.metaData <- NULL
+      invisible(self)
     },
     #' @description
     #' Removes the meta data entry in the list if one is defined with this name

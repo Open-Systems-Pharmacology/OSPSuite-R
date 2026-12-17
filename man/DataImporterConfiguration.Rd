@@ -73,7 +73,19 @@ If the value is \code{NULL} (default), the error type of all data sets is
 \code{errorType}. Set the value to \code{NULL} or to an empty string to stop
 reading the error type from a column.}
 
-    \item{\code{groupingColumns}}{Column names by which the data will be grouped}
+    \item{\code{groupingColumns}}{Column names by which the data will be grouped.
+The values of a grouping column are stored in the meta data of the
+imported data sets under the column name. Columns that are mapped to a
+meta data entry (see \code{metaDataColumns}) also group the data sets, but
+are not listed here.
+Read-only; use \code{addGroupingColumn()} and
+\code{removeGroupingColumn()} to add or remove groupings.}
+
+    \item{\code{metaDataColumns}}{Column names that  are mapped to a meta data entry of
+observed data, as a named character vector. The names are the meta data
+entries and the values are the column names, e.g.
+\code{c("Subject count" = "N")}. Read-only; use \code{addMetaDataColumn()} and
+\code{removeMetaDataColumn()} to change the mapping.}
 
     \item{\code{sheets}}{Names of the sheets (list of strings) of the excel workbook for which the
 configuration will be applied.}
@@ -92,6 +104,8 @@ and \code{{Sheet}} for sheet name.}
     \item \href{#method-DataImporterConfiguration-saveConfiguration}{\code{DataImporterConfiguration$saveConfiguration()}}
     \item \href{#method-DataImporterConfiguration-addGroupingColumn}{\code{DataImporterConfiguration$addGroupingColumn()}}
     \item \href{#method-DataImporterConfiguration-removeGroupingColumn}{\code{DataImporterConfiguration$removeGroupingColumn()}}
+    \item \href{#method-DataImporterConfiguration-addMetaDataColumn}{\code{DataImporterConfiguration$addMetaDataColumn()}}
+    \item \href{#method-DataImporterConfiguration-removeMetaDataColumn}{\code{DataImporterConfiguration$removeMetaDataColumn()}}
     \item \href{#method-DataImporterConfiguration-print}{\code{DataImporterConfiguration$print()}}
   }
 }
@@ -159,7 +173,7 @@ will be exported to.}
 \if{html}{\out{<a id="method-DataImporterConfiguration-addGroupingColumn"></a>}}
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-addGroupingColumn}{}}}
 \subsection{\code{DataImporterConfiguration$addGroupingColumn()}}{
-  Add a column for grouping the data sets
+  Add a column for grouping the data sets.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$addGroupingColumn(column)}
@@ -178,7 +192,7 @@ will be exported to.}
 \if{html}{\out{<a id="method-DataImporterConfiguration-removeGroupingColumn"></a>}}
 \if{latex}{\out{\hypertarget{method-DataImporterConfiguration-removeGroupingColumn}{}}}
 \subsection{\code{DataImporterConfiguration$removeGroupingColumn()}}{
-  Remove a column for grouping the data sets
+  Remove a column for grouping the data sets.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DataImporterConfiguration$removeGroupingColumn(column)}
@@ -188,6 +202,51 @@ will be exported to.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{column}}{Name of the column}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DataImporterConfiguration-addMetaDataColumn"></a>}}
+\if{latex}{\out{\hypertarget{method-DataImporterConfiguration-addMetaDataColumn}{}}}
+\subsection{\code{DataImporterConfiguration$addMetaDataColumn()}}{
+  Map a column of the file to a meta data entry of observed data. The
+values of this column are stored in this meta data entry of the
+imported data sets, and the data sets are grouped by this column. For
+example, \code{addMetaDataColumn("Subject count", "N")} reads the number of
+subjects of aggregated data (\code{DataSet$subjectCount}) from the column
+\code{N}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DataImporterConfiguration$addMetaDataColumn(metaDataName, column)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{metaDataName}}{Name of the meta data entry, one of the values of
+\code{ObservedDataMetaData}.}
+      \item{\code{column}}{Name of the column}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DataImporterConfiguration-removeMetaDataColumn"></a>}}
+\if{latex}{\out{\hypertarget{method-DataImporterConfiguration-removeMetaDataColumn}{}}}
+\subsection{\code{DataImporterConfiguration$removeMetaDataColumn()}}{
+  Remove the column that is mapped to a meta data entry.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DataImporterConfiguration$removeMetaDataColumn(metaDataName)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{metaDataName}}{Name of the meta data entry, e.g. \code{"Subject count"}.}
     }
     \if{html}{\out{</div>}}
   }

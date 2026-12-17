@@ -182,34 +182,21 @@ DataSet <- R6::R6Class(
 
     #' @field subjectCount Number of subjects from which the y values and the
     #' error values are calculated, e.g. for aggregated data reported as mean
-    #' and standard deviation. `NULL` if not, set it to `NULL` or `NA` to remove it.
+    #' and standard deviation. `NULL` if not set. Set it to `NULL` to remove it.
     subjectCount = function(value) {
       if (missing(value)) {
-        return(.subjectCountFromDataRepository(
-          private$.dataRepository,
-          self$name
+        dataRepositoryTask <- .getCoreTaskFromCache("DataRepositoryTask")
+        return(dataRepositoryTask$call(
+          "GetSubjectCount",
+          private$.dataRepository
         ))
       }
-
-      # A factor, e.g. from `read.csv(stringsAsFactors = TRUE)`, is used by
-      # its label, not by its internal code
-      if (is.factor(value)) {
-        value <- as.character(value)
-      }
-      # `NaN` is not a missing value here but an invalid count, e.g. from a
-      # failed calculation, so it must not remove an existing count
-      isNaN <- is.numeric(value) && length(value) == 1 && is.nan(value)
-      if (is.null(value) || (length(value) == 1 && is.na(value) && !isNaN)) {
-        self$removeMetaData(.subjectCountMetaDataName)
+      if (is.null(value)) {
+        self$removeMetaData(ObservedDataMetaData$SubjectCount)
         return(invisible(self))
       }
-      # R numbers are doubles and text is accepted, but .NET needs an integer,
-      # so the value is checked and converted here
-      count <- .parseSubjectCount(value)
-      if (is.na(count)) {
-        stop(messages$errorInvalidSubjectCount(value))
-      }
-      private$.dataRepository$setSubjectCount(count)
+      validateIsInteger(value)
+      private$.dataRepository$setSubjectCount(value)
       invisible(self)
     },
 
@@ -294,28 +281,10 @@ DataSet <- R6::R6Class(
     #' already present.
     #'
     #' @param name Name of new meta data list entry
-    #' @param value Value of new meta data list entry
+    #' @param value Value of new meta data list entry, one text value.
     addMetaData = function(name, value) {
-      if (identical(name, .subjectCountMetaDataName)) {
-        # Same rules as for all other entries: the value is text. A missing
-        # value does not remove the entry here, use `removeMetaData()`.
-        validateIsString(value)
-        if (is.na(.parseSubjectCount(value))) {
-          stop(messages$errorInvalidSubjectCount(value))
-        }
-        self$subjectCount <- value
-        return(invisible(self))
-      }
-      if (identical(name, .outputPathMetaDataName)) {
-        # Like all other entries, the value must be one text value. A missing
-        # value does not remove the entry here, use `removeMetaData()` or
-        # `outputPath <- NULL`. A blank value is stored as given, and
-        # `outputPath` treats it as not set.
-        if (!is.character(value) || length(value) != 1 || is.na(value)) {
-          stop(messages$errorInvalidOutputPath(value))
-        }
-      }
       private$.dataRepository$addMetaData(name, value)
+      invisible(self)
     },
 
     #' @description
@@ -393,7 +362,7 @@ DataSet <- R6::R6Class(
       # The number of subjects and the output path are printed above, not
       # again as meta data. An output path entry that is not set, e.g. one of
       # only spaces, stays in the meta data list.
-      printedAbove <- .subjectCountMetaDataName
+      printedAbove <- ObservedDataMetaData$SubjectCount
       if (!is.null(outputPath)) {
         printedAbove <- c(printedAbove, .outputPathMetaDataName)
       }

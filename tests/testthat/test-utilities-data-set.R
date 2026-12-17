@@ -771,19 +771,6 @@ test_that("dataSetToDataFrame adds the subjectCount column and no duplicate meta
   )
 })
 
-test_that("dataSetToDataFrame gives NA with a warning for a stored subjectCount that is not a whole number", {
-  dataSet <- DataSet$new(name = "Aggregated")
-  dataSet$setValues(xValues = c(1, 2), yValues = c(10, 20))
-  dataSet$dataRepository$addMetaData("Subject count", "twelve")
-
-  expect_warning(
-    df <- dataSetToDataFrame(dataSet),
-    regexp = "not a positive whole number"
-  )
-  expect_identical(df$subjectCount, c(NA_integer_, NA_integer_))
-  expect_false("twelve" %in% unlist(df))
-})
-
 test_that("dataSetsFromDataFrame round-trips subjectCount", {
   ds <- DataSet$new(name = "Aggregated")
   ds$setValues(
@@ -811,34 +798,53 @@ test_that("dataSetsFromDataFrame reads subjectCount from a plain data.frame", {
   expect_null(dataSets[["Study B"]]$subjectCount)
 })
 
-test_that("dataSetsFromDataFrame reads subjectCount stored as text", {
-  df <- data.frame(
-    name = c("Study A", "Study A"),
-    xValues = c(0, 1),
-    yValues = c(0, 10),
-    subjectCount = c("12", "12")
-  )
-  dataSets <- dataSetsFromDataFrame(df)
-  expect_identical(dataSets[["Study A"]]$subjectCount, 12L)
-})
-
 test_that("dataSetsFromDataFrame throws an error for an invalid subjectCount", {
   df <- data.frame(
     name = c("Study A", "Study A"),
     xValues = c(0, 1),
     yValues = c(0, 10),
-    subjectCount = c(2.5, 2.5)
+    subjectCount = c(0, 0)
   )
   expect_error(
     dataSetsFromDataFrame(df),
     regexp = "must be one positive whole number"
   )
+  df$subjectCount <- c(2.5, 2.5)
+  expect_error(dataSetsFromDataFrame(df), regexp = "expected <integer>")
+  df$subjectCount <- c("12", "12")
+  expect_error(dataSetsFromDataFrame(df), regexp = "expected <integer>")
 })
 
 # The column `Subject count` of `CompiledDataSet_oneSheet.xlsx` is 12 for study
-# ID01 and 8 for study ID02. It is only read when added as a grouping column.
+# ID01 and 8 for study ID02. It is only read when added as a grouping column or
+# mapped to the meta data entry `Subject count`.
 # `CompiledDataSet_invalidSubjectCount.xlsx` is a copy in which it is 0 for
 # study ID02.
+
+# Copy of the Excel file `fileName` of the test data in which the header
+# `Subject count` is renamed to `N`. The sheet and all other cells are kept.
+# The copy is deleted when the calling test ends.
+copyWithSubjectCountColumnN <- function(fileName, env = parent.frame()) {
+  filePath <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
+  workbook <- openxlsx::loadWorkbook(getTestDataFilePath(fileName))
+  sheet <- openxlsx::sheets(workbook)[[1]]
+  header <- unlist(openxlsx::readWorkbook(
+    workbook,
+    sheet = sheet,
+    rows = 1,
+    colNames = FALSE,
+    skipEmptyCols = FALSE
+  ))
+  openxlsx::writeData(
+    workbook,
+    sheet = sheet,
+    x = "N",
+    startCol = which(header == "Subject count"),
+    startRow = 1
+  )
+  openxlsx::saveWorkbook(workbook, filePath)
+  filePath
+}
 
 test_that("loadDataSetsFromExcel reads subjectCount from a grouping column", {
   importerConfiguration <- loadDataImporterConfiguration(
@@ -882,6 +888,44 @@ test_that("loadDataSetsFromExcel fails for a subject count that is not a positiv
       ),
       importerConfigurationOrPath = importerConfiguration
     )
+  )
+})
+
+test_that("loadDataSetsFromExcel reads subjectCount from a column mapped to the meta data entry Subject count", {
+  importerConfiguration <- loadDataImporterConfiguration(
+    getTestDataFilePath("dataImporterConfiguration_noSheets.xml")
+  )
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+
+  dataSets <- loadDataSetsFromExcel(
+    xlsFilePath = copyWithSubjectCountColumnN("CompiledDataSet_oneSheet.xlsx"),
+    importerConfigurationOrPath = importerConfiguration
+  )
+
+  studyIds <- vapply(dataSets, \(x) x$metaData[["Study Id"]], character(1))
+  subjectCounts <- vapply(dataSets, \(x) x$subjectCount, integer(1))
+  expect_identical(length(dataSets), 4L)
+  expect_identical(subjectCounts, ifelse(studyIds == "ID01", 12L, 8L))
+  for (dataSet in dataSets) {
+    expect_true("Subject count" %in% names(dataSet$metaData))
+    expect_false("N" %in% names(dataSet$metaData))
+  }
+})
+
+test_that("loadDataSetsFromExcel fails for an invalid subject count in a column mapped to the meta data entry Subject count", {
+  importerConfiguration <- loadDataImporterConfiguration(
+    getTestDataFilePath("dataImporterConfiguration_noSheets.xml")
+  )
+  importerConfiguration$addMetaDataColumn("Subject count", "N")
+
+  expect_error(
+    loadDataSetsFromExcel(
+      xlsFilePath = copyWithSubjectCountColumnN(
+        "CompiledDataSet_invalidSubjectCount.xlsx"
+      ),
+      importerConfigurationOrPath = importerConfiguration
+    ),
+    regexp = "ImporterParsingException"
   )
 })
 

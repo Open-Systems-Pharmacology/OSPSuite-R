@@ -129,6 +129,29 @@ MoleculeParameter <- enum(c(
   OntogenyFactorGI = "Ontogeny factor GI"
 ))
 
+#' Standard meta data entries of observed data
+#'
+#' @description
+#' Names of the meta data entries of observed data that are defined in PK-Sim
+#' and MoBi. A column of an Excel file can be mapped to one of these entries
+#' with `DataImporterConfiguration$addMetaDataColumn()`, for example
+#' `addMetaDataColumn(ObservedDataMetaData$SubjectCount, "N")`.
+#'
+#' @export
+ObservedDataMetaData <- enum(c(
+  Species = "Species",
+  Organ = "Organ",
+  Compartment = "Compartment",
+  Molecule = "Molecule",
+  MolecularWeight = "Molecular Weight",
+  StudyId = "Study Id",
+  SubjectId = "Subject Id",
+  Gender = "Gender",
+  Dose = "Dose",
+  Route = "Route",
+  SubjectCount = "Subject count"
+))
+
 #' Available methods for calculation of partition coefficients.
 #'
 #' @export
