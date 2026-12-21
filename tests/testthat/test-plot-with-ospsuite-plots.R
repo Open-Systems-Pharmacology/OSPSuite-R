@@ -249,6 +249,82 @@ test_that("It constructs metadata with secondary y-axis", {
   expect_equal(result$y2$dimension, "Fraction")
 })
 
+test_that("Time profile axes follow selected units regardless of row order", {
+  input <- data.frame(
+    yDimension = rep(c("Fraction", "Concentration (mass)"), 2),
+    xUnit = "h",
+    xDimension = "Time",
+    yUnit = c("", "mg/l", "", "mg/l"),
+    group = "group",
+    name = c("fraction", "concentration", "fraction", "concentration"),
+    dataType = "observed",
+    xValues = c(1, 1, 2, 2),
+    yValues = c(0.1, 10, 0.2, 20),
+    molWeight = 100
+  )
+  captured <- NULL
+  local_mocked_bindings(
+    plotTimeProfile = function(...) {
+      captured <<- list(...)
+      ggplot2::ggplot()
+    },
+    .package = "ospsuite.plots"
+  )
+
+  cases <- list(
+    list(yUnit = NULL, y2Unit = NULL, primary = "mg/l", secondary = ""),
+    list(yUnit = "ng/l", y2Unit = "%", primary = "ng/l", secondary = "%"),
+    list(yUnit = "%", y2Unit = "ng/l", primary = "%", secondary = "ng/l"),
+    list(yUnit = "%", y2Unit = NULL, primary = "%", secondary = "mg/l"),
+    list(yUnit = NULL, y2Unit = "ng/l", primary = "", secondary = "ng/l"),
+    list(yUnit = "mmol/l", y2Unit = "%", primary = "mmol/l", secondary = "%")
+  )
+
+  for (case in cases) {
+    ospsuite::plotTimeProfile(
+      data.table::copy(input),
+      yUnit = case$yUnit,
+      y2Unit = case$y2Unit
+    )
+    converted <- captured$observedData
+    metaData <- captured$metaData
+    expect_equal(converted$name, input$name)
+    expect_equal(metaData$yValues$unit, case$primary)
+    expect_equal(metaData$y2$unit, case$secondary)
+    expect_equal(
+      metaData$yValues$dimension,
+      converted$yDimension[match(case$primary, converted$yUnit)]
+    )
+    expect_equal(
+      metaData$y2$dimension,
+      converted$yDimension[match(case$secondary, converted$yUnit)]
+    )
+    expect_equal(
+      rlang::eval_tidy(captured$observedMapping$y2axis, data = converted),
+      converted$yUnit == case$secondary
+    )
+  }
+})
+
+test_that("Time profile plots display the selected axis labels", {
+  input <- data.frame(
+    yDimension = rep(c("Fraction", "Concentration (mass)"), 2),
+    xUnit = "h",
+    xDimension = "Time",
+    yUnit = rep(c("", "mg/l"), 2),
+    group = "group",
+    name = rep(c("fraction", "concentration"), 2),
+    dataType = "observed",
+    xValues = c(1, 1, 2, 2),
+    yValues = c(0.1, 10, 0.2, 20)
+  )
+
+  plot <- plotTimeProfile(input, yUnit = "ng/l", y2Unit = "%")
+  builtPlot <- ggplot2::ggplot_build(plot)
+  expect_equal(plot$labels$y, "Concentration (mass) [ng/l]")
+  expect_equal(builtPlot$layout$panel_params[[1]]$y.sec$name, "Fraction [%]")
+})
+
 test_that("It throws error for inconsistent x units", {
   plotData <- data.table(
     xValues = c(1, 2, 3),
@@ -704,6 +780,83 @@ test_that("It throws error for a mass yUnit when molar data has no molecular wei
     "Molecular Weight not available",
     fixed = TRUE
   )
+})
+
+test_that("It converts raw plot data without a molWeight column", {
+  rawData <- data.frame(
+    xValues = c(1, 2),
+    xUnit = c("h", "h"),
+    xDimension = rep("Time", 2),
+    yValues = c(1, 2),
+    yUnit = c("mg/l", "mg/l"),
+    yDimension = rep("Concentration (mass)", 2),
+    group = c("group", "group"),
+    name = c("A", "A"),
+    dataType = c("observed", "observed")
+  )
+
+  result <- .convertUnitsForPlot(rawData, 1, xUnit = "min")
+  expect_true(all(result$xUnit == "min"))
+  expect_equal(result$xValues, c(60, 120))
+  expect_false("molWeight" %in% names(result))
+})
+
+test_that("It converts raw residual plot data without a molWeight column", {
+  rawData <- data.frame(
+    xValues = c(1, 2, 1, 2),
+    xUnit = rep("h", 4),
+    xDimension = rep("Time", 4),
+    yValues = c(10, 20, 9, 19),
+    yUnit = rep("mg/l", 4),
+    yDimension = rep("Concentration (mass)", 4),
+    group = rep("A", 4),
+    name = c("Obs", "Obs", "Sim", "Sim"),
+    dataType = c("observed", "observed", "simulated", "simulated")
+  )
+
+  result <- suppressMessages(
+    .convertUnitsForPlot(
+      rawData,
+      maxAllowedYDimensions = 1,
+      xUnit = "min",
+      removeUnpairableFirst = TRUE
+    )
+  )
+
+  expect_true(all(result$xUnit == "min"))
+  expect_equal(result$xValues, c(60, 120, 60, 120))
+  expect_false("molWeight" %in% names(result))
+})
+
+test_that("It removes the unpairable datasets before converting when requested", {
+  mixedData <- data.frame(
+    xValues = c(1, 2, 3),
+    xUnit = rep("h", 3),
+    xDimension = rep("Time", 3),
+    yValues = c(10, 1, 0.5),
+    yUnit = c("mg/l", "µmol/l", ""),
+    yDimension = c(
+      "Concentration (mass)",
+      "Concentration (molar)",
+      "Fraction"
+    ),
+    group = c("A", "A", "B"),
+    name = c("Obs1", "Sim1", "Obs2"),
+    dataType = c("observed", "simulated", "observed"),
+    molWeight = c(10, 10, 10)
+  )
+
+  # the unpaired Fraction dataset (group B) must not fail the conversion or
+  # the single-dimension check
+  result <- suppressMessages(
+    .convertUnitsForPlot(mixedData, 1, removeUnpairableFirst = TRUE)
+  )
+
+  expect_equal(result$name, c("Obs1", "Sim1"))
+  expect_true(all(result$yDimension == "Concentration (mass)"))
+  expect_true(all(result$yUnit == "mg/l"))
+  # 1 µmol/l with 10 g/mol = 0.01 mg/l
+  expect_equal(result$yValues, c(10, 0.01))
 })
 
 # .calculateResidualsForPlot ----------------

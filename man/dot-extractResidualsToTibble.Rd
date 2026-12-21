@@ -8,8 +8,8 @@
 }
 \arguments{
 \item{data}{A data frame from \code{DataCombined$toDataFrame()}, which has been
-further tidied using \code{.removeUnpairableDatasets()} and then
-\code{.unitConverter()} functions.}
+further tidied using \code{.convertPairableDataToUnits()} (unit selection from
+all datasets, removal of the unpairable datasets and unit conversion).}
 }
 \description{
 Created observed versus simulated paired data

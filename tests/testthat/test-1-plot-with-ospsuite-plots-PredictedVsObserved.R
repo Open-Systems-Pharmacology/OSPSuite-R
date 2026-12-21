@@ -269,9 +269,27 @@ test_that("It swaps axes when predictedAxis is 'x'", {
 })
 
 # 2 y-axis dimensions ----
+test_that("Plot ignores unpaired datasets of another dimension", {
+  # the fraction simulation of the fixture is unpaired: it is dropped before
+  # the unit conversion and must not fail the plot
+  suppressMessages(
+    expect_no_error(plotPredictedVsObserved(manyObsSimDCWithFraction()))
+  )
+})
+
 test_that("Plot throws error with fraction and concentration", {
+  # pairing the fraction simulation with an observed fraction dataset leaves
+  # two pairable y dimensions
+  fractionObs <- DataSet$new(name = "Fraction observed")
+  fractionObs$setValues(xValues = c(1, 2), yValues = c(0.1, 0.2))
+  fractionObs$xUnit <- "min"
+  fractionObs$yDimension <- ospDimensions$Fraction
+
+  myDCFraction <- manyObsSimDCWithFraction()
+  myDCFraction$addDataSets(fractionObs, groups = "Aciclovir Urine")
+
   expect_error(
-    plotPredictedVsObserved(manyObsSimDCWithFraction()),
+    plotPredictedVsObserved(myDCFraction),
     'Data contains too many'
   )
 })

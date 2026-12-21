@@ -531,21 +531,22 @@ test_that("observed yValues are converted as expected in presence of missing val
 # missing molecular weight -------------------
 
 dfMolWeightNA <- dplyr::tibble(
-  dataType = c(rep("simulated", 3), rep("observed", 3)),
-  xValues = c(0, 14.482, 28.965, 0, 1, 2),
+  dataType = "simulated",
+  xValues = c(0, 14.482, 28.965),
   xUnit = "min",
   xDimension = "Time",
-  yValues = c(1, 1, 1, 1, 1, 1),
-  yUnit = c("mol", "mol", "mol", "g", "g", "g"),
-  yDimension = c("Amount", "Amount", "Amount", "Mass", "Mass", "Mass"),
-  yErrorValues = c(2.747, 2.918, 2.746, NA, NA, NA),
-  yErrorUnit = c("mol", "mol", "mol", "g", "g", "g"),
-  molWeight = c(10, 10, 20, 20, NA, 10)
+  yValues = c(1, 1, 1),
+  yUnit = "mol",
+  yDimension = ospDimensions$Amount,
+  molWeight = c(10, NA_real_, 10)
 )
 
 test_that("if molWeight is missing, an error is signaled if dimensions require them", {
+  # `g` belongs to the Mass dimension, which is not part of the data: it is
+  # applied to the Amount dimension, and the conversion requires the molecular
+  # weight
   expect_error(
-    .unitConverter(dfMolWeightNA, yUnit = "mol"),
+    .unitConverter(dfMolWeightNA, yUnit = "g"),
     "Molecular Weight not available."
   )
 })
@@ -746,8 +747,312 @@ dfConc <- dplyr::tibble(
 
 dfConcConvert <- .unitConverter(dfConc)
 
-test_that("it retains multiple concentration dimensions", {
-  expect_equal(unique(dfConcConvert$yDimension), concDims)
+test_that("it merges the concentration dimensions into the dimension of the target unit", {
+  # the concentration dimensions are merged and converted to a single target
+  # unit; `yDimension` follows the target unit
+  expect_equal(unique(dfConcConvert$yDimension), concDims[[1]])
+  expect_equal(unique(dfConcConvert$yUnit), "mg/l")
+  # 45 mol/l with a molecular weight of 10 g/mol are 450000 mg/l
+  expect_equal(dfConcConvert$yValues, c(0.25, 450000))
+})
+
+# user unit is mapped to the dimension it belongs to -------------------
+
+dfTwoDims <- dplyr::tibble(
+  dataType = c(rep("simulated", 3), rep("observed", 3)),
+  xValues = c(0, 14.482, 28.965, 0, 1, 2),
+  xUnit = "min",
+  xDimension = "Time",
+  yValues = c(1, 1, 1, 1, 1, 1),
+  yUnit = c("mol", "mol", "mol", "g", "g", "g"),
+  yDimension = c(
+    ospDimensions$Amount,
+    ospDimensions$Amount,
+    ospDimensions$Amount,
+    ospDimensions$Mass,
+    ospDimensions$Mass,
+    ospDimensions$Mass
+  ),
+  molWeight = c(10, 10, 20, 20, 20, 10)
+)
+
+test_that("a user unit is applied to the dimension it belongs to", {
+  dfTwoDimsConvert <- .unitConverter(dfTwoDims, yUnit = ospUnits$Mass$kg)
+
+  # `kg` belongs to the Mass dimension: only the Mass rows are converted to
+  # it, the Amount rows keep their own unit
+  expect_equal(
+    dfTwoDimsConvert$yUnit,
+    c("mol", "mol", "mol", "kg", "kg", "kg")
+  )
+  expect_equal(dfTwoDimsConvert$yDimension, dfTwoDims$yDimension)
+  expect_equal(dfTwoDimsConvert$yValues, c(1, 1, 1, 0.001, 0.001, 0.001))
+})
+
+test_that("a user unit of a foreign dimension is applied positionally", {
+  # `g` belongs to Mass, which is not part of the data: it is applied to the
+  # first dimension and converts the amounts via the molecular weight
+  dfAmountConvert <- .unitConverter(dfTwoDims[1:3, ], yUnit = "g")
+
+  expect_equal(unique(dfAmountConvert$yUnit), "g")
+  expect_equal(unique(dfAmountConvert$yDimension), ospDimensions$Mass)
+  expect_equal(dfAmountConvert$yValues, c(10, 10, 20))
+})
+
+# dimensions that support the target unit are kept -------------------
+
+test_that("Dimensionless data keeps its dimension", {
+  dfDimless <- dplyr::tibble(
+    xValues = c(1, 2),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(0.1, 0.2),
+    yUnit = "",
+    yDimension = "Dimensionless"
+  )
+
+  # `""` belongs to several dimensions (e.g. Fraction); the source dimension
+  # is kept
+  dfDimlessConvert <- .unitConverter(dfDimless, yUnit = "")
+
+  expect_equal(unique(dfDimlessConvert$yDimension), "Dimensionless")
+  expect_equal(dfDimlessConvert$yUnit, c("", ""))
+})
+
+test_that("a dimension supporting the target unit keeps its name", {
+  dfAge <- dplyr::tibble(
+    xValues = c(1, 2),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 2),
+    yUnit = "week(s)",
+    yDimension = "Age in weeks"
+  )
+
+  # `day(s)` belongs to both age dimensions; the source dimension is kept
+  dfAgeConvert <- .unitConverter(dfAge, yUnit = "day(s)")
+
+  expect_equal(unique(dfAgeConvert$yDimension), "Age in weeks")
+  expect_equal(unique(dfAgeConvert$yUnit), "day(s)")
+  expect_equal(dfAgeConvert$yValues, c(7, 14))
+})
+
+# missing molWeight column -------------------
+
+test_that("data without a molWeight column is converted", {
+  dfNoMolWeight <- dplyr::tibble(
+    xValues = c(15, 30),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 2),
+    yUnit = "mol",
+    yDimension = ospDimensions$Amount
+  )
+
+  # no molWeight column is introduced
+  dfNoMolWeightConvert <- .unitConverter(dfNoMolWeight, yUnit = "mmol")
+  expect_equal(dfNoMolWeightConvert$yValues, c(1000, 2000))
+  expect_false("molWeight" %in% names(dfNoMolWeightConvert))
+  expect_equal(names(dfNoMolWeightConvert), names(dfNoMolWeight))
+
+  # a conversion that requires the molecular weight still fails
+  expect_error(
+    .unitConverter(dfNoMolWeight, yUnit = "g"),
+    "Molecular Weight not available."
+  )
+})
+
+# row order is preserved -------------------
+
+test_that("the original row order is preserved", {
+  dfOrder <- dplyr::tibble(
+    dataType = c("simulated", "observed", "simulated", "observed"),
+    xValues = c(1, 2, 3, 4),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 1, 1, 1),
+    yUnit = c("µmol/l", "mg/l", "µmol/l", "mg/l"),
+    yDimension = c(
+      "Concentration (molar)",
+      "Concentration (mass)",
+      "Concentration (molar)",
+      "Concentration (mass)"
+    ),
+    molWeight = 10
+  )
+
+  dfOrderConvert <- .unitConverter(dfOrder, yUnit = "mg/l")
+
+  expect_equal(dfOrderConvert$dataType, dfOrder$dataType)
+  # 1 µmol/l with 10 g/mol = 0.01 mg/l
+  expect_equal(dfOrderConvert$yValues, c(0.01, 1, 0.01, 1))
+  expect_equal(unique(dfOrderConvert$yUnit), "mg/l")
+})
+
+test_that("the original row order is preserved with alternating error types", {
+  dfErrorOrder <- dplyr::tibble(
+    xValues = c(1, 2, 3, 4),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(0.1, 0.2, 0.3, 0.4),
+    yUnit = "",
+    yDimension = "Fraction",
+    yErrorValues = c(0.01, 1.5, 0.02, 2.0),
+    yErrorUnit = "",
+    yErrorType = c(
+      DataErrorType$ArithmeticStdDev,
+      DataErrorType$GeometricStdDev,
+      DataErrorType$ArithmeticStdDev,
+      DataErrorType$GeometricStdDev
+    ),
+    molWeight = NA_real_
+  )
+
+  dfErrorOrderConvert <- .unitConverter(dfErrorOrder, yUnit = "%")
+
+  expect_equal(dfErrorOrderConvert$xValues, dfErrorOrder$xValues)
+  expect_equal(dfErrorOrderConvert$yValues, dfErrorOrder$yValues * 100)
+  # arithmetic errors are converted, geometric ones are not
+  expect_equal(dfErrorOrderConvert$yErrorValues, c(1, 1.5, 2, 2.0))
+  expect_equal(dfErrorOrderConvert$yErrorUnit, c("%", "", "%", ""))
+})
+
+test_that("a `.rowId` column of the data is kept and does not define the row order", {
+  dfRowId <- dplyr::tibble(
+    dataType = c("simulated", "observed", "simulated", "observed"),
+    xValues = 1:4,
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 1, 1, 1),
+    yUnit = c("µmol/l", "mg/l", "µmol/l", "mg/l"),
+    yDimension = c(
+      "Concentration (molar)",
+      "Concentration (mass)",
+      "Concentration (molar)",
+      "Concentration (mass)"
+    ),
+    molWeight = 10,
+    # columns of the caller with the name of the internal row order column and
+    # with the first alternative name
+    .rowId = c(4, 3, 2, 1),
+    .rowId1 = c("d", "c", "b", "a")
+  )
+
+  dfRowIdConvert <- .unitConverter(dfRowId, yUnit = "mg/l")
+
+  expect_equal(dfRowIdConvert$dataType, dfRowId$dataType)
+  # 1 µmol/l with 10 g/mol = 0.01 mg/l
+  expect_equal(dfRowIdConvert$yValues, c(0.01, 1, 0.01, 1))
+  expect_equal(names(dfRowIdConvert), names(dfRowId))
+  expect_equal(dfRowIdConvert$.rowId, dfRowId$.rowId)
+  expect_equal(dfRowIdConvert$.rowId1, dfRowId$.rowId1)
+})
+
+test_that("a `.rowId` column of the data is kept when no conversion is needed", {
+  dfRowIdFast <- dplyr::tibble(
+    dataType = c("simulated", "observed", "simulated"),
+    xValues = 1:3,
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 2, 3),
+    yUnit = "mg/l",
+    yDimension = "Concentration (mass)",
+    molWeight = 10,
+    .rowId = c(3, 1, 2)
+  )
+
+  dfRowIdFastConvert <- .unitConverter(dfRowIdFast, yUnit = "mg/l")
+
+  expect_equal(dfRowIdFastConvert$dataType, dfRowIdFast$dataType)
+  expect_equal(dfRowIdFastConvert$yValues, dfRowIdFast$yValues)
+  expect_equal(names(dfRowIdFastConvert), names(dfRowIdFast))
+  expect_equal(dfRowIdFastConvert$.rowId, dfRowIdFast$.rowId)
+})
+
+# .convertPairableDataToUnits -------------------
+
+test_that("only the pairable datasets are converted", {
+  dfPairable <- dplyr::tibble(
+    dataType = c("observed", "simulated", "observed"),
+    xValues = c(1, 2, 3),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 1, 1),
+    yUnit = c("mg/l", "µmol/l", ""),
+    yDimension = c(
+      "Concentration (mass)",
+      "Concentration (molar)",
+      "Fraction"
+    ),
+    group = c("A", "A", "B"),
+    name = c("Obs1", "Sim1", "Obs2"),
+    molWeight = 10
+  )
+
+  # The Fraction dataset (group B) is unpairable: it must not fail the
+  # conversion or the single-dimension check
+  dfPairableConvert <- suppressMessages(
+    .convertPairableDataToUnits(dfPairable)
+  )
+
+  expect_equal(dfPairableConvert$name, c("Obs1", "Sim1"))
+  expect_equal(unique(dfPairableConvert$yDimension), "Concentration (mass)")
+  expect_equal(dfPairableConvert$yUnit, c("mg/l", "mg/l"))
+  # 1 µmol/l with 10 g/mol = 0.01 mg/l
+  expect_equal(dfPairableConvert$yValues, c(1, 0.01))
+})
+
+test_that("a subset with one concentration dimension is converted with the selected unit", {
+  dfConcPairable <- dplyr::tibble(
+    dataType = c("observed", "simulated", "simulated"),
+    xValues = c(1, 2, 3),
+    xUnit = "min",
+    xDimension = "Time",
+    yValues = c(1, 1, 1),
+    yUnit = c("µmol/l", "µmol/l", "mg/l"),
+    yDimension = c(
+      "Concentration (molar)",
+      "Concentration (molar)",
+      "Concentration (mass)"
+    ),
+    group = c("A", "A", "B"),
+    name = c("Obs1", "Sim1", "Sim2"),
+    molWeight = 10
+  )
+
+  # The unpairable mass dataset (group B) participates in the unit selection
+  # but is dropped before the conversion; the pairable molar rows are converted
+  # in the merged group
+  dfConcPairableConvert <- suppressMessages(
+    .convertPairableDataToUnits(dfConcPairable)
+  )
+
+  expect_equal(dfConcPairableConvert$name, c("Obs1", "Sim1"))
+  expect_equal(unique(dfConcPairableConvert$yUnit), "µmol/l")
+  expect_equal(dfConcPairableConvert$yValues, c(1, 1))
+})
+
+test_that("raw data without a molWeight column is converted", {
+  dfNoMolWeight <- dplyr::tibble(
+    dataType = c("observed", "simulated"),
+    xValues = c(1, 2),
+    xUnit = "h",
+    xDimension = "Time",
+    yValues = c(1, 2),
+    yUnit = "mg/l",
+    yDimension = "Concentration (mass)",
+    group = "A",
+    name = c("Obs1", "Sim1")
+  )
+
+  dfNoMolWeightConvert <- .convertPairableDataToUnits(
+    dfNoMolWeight,
+    xUnit = "min"
+  )
+
+  expect_equal(dfNoMolWeightConvert$xValues, c(60, 120))
+  expect_equal(unique(dfNoMolWeightConvert$xUnit), "min")
+  expect_false("molWeight" %in% names(dfNoMolWeightConvert))
 })
 
 # Unitless unit tests -------------------
